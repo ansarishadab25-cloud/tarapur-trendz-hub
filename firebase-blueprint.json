@@ -1,0 +1,182 @@
+{
+  "entities": {
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Public business settings for TARAPUR TRENDZ (Brand, Owner, Phone, WhatsApp, Address, Hours).",
+      "type": "object",
+      "properties": {
+        "brandName": { "type": "string", "maxLength": 100 },
+        "taglineHi": { "type": "string", "maxLength": 160 },
+        "taglineHinglish": { "type": "string", "maxLength": 160 },
+        "taglineEn": { "type": "string", "maxLength": 160 },
+        "ownerName": { "type": "string", "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 20 },
+        "whatsappNumber": { "type": "string", "maxLength": 15, "pattern": "^[0-9]{10,15}$" },
+        "address": { "type": "string", "maxLength": 300 },
+        "workingHoursHi": { "type": "string", "maxLength": 120 },
+        "workingHoursEn": { "type": "string", "maxLength": 120 },
+        "announcement": { "type": "string", "maxLength": 200 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["brandName", "ownerName", "phone", "whatsappNumber", "address"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Public storefront product catalog (NO supplier cost or margin fields stored here).",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 140 },
+        "titleHi": { "type": "string", "maxLength": 140 },
+        "category": { "type": "string", "enum": ["women", "men", "kids", "home_gadgets"] },
+        "mrp": { "type": "number" },
+        "sellingPrice": { "type": "number" },
+        "sizes": { "type": "array", "maxItems": 10 },
+        "images": { "type": "array", "maxItems": 6 },
+        "rating": { "type": "number" },
+        "reviewCount": { "type": "number" },
+        "inStock": { "type": "boolean" },
+        "isActive": { "type": "boolean" },
+        "badge": { "type": "string", "maxLength": 40 },
+        "description": { "type": "string", "maxLength": 500 },
+        "sortOrder": { "type": "number" },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["title", "category", "mrp", "sellingPrice", "sizes", "images", "inStock", "isActive"]
+    },
+    "ProductCost": {
+      "title": "ProductCost",
+      "description": "Private admin-only dropshipping supplier & margin data keyed by productId.",
+      "type": "object",
+      "properties": {
+        "supplierSource": { "type": "string", "maxLength": 80 },
+        "supplierCode": { "type": "string", "maxLength": 260 },
+        "baseCost": { "type": "number" },
+        "shippingCost": { "type": "number" },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["supplierSource", "baseCost", "shippingCost"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer fashion/lifestyle order with dual COD/UPI payment, anti-RTO status pipeline, and server-snapshotted profit.",
+      "type": "object",
+      "properties": {
+        "orderCode": { "type": "string", "maxLength": 20, "pattern": "^TT[0-9]{4,6}$" },
+        "productId": { "type": "string", "maxLength": 100 },
+        "productTitle": { "type": "string", "maxLength": 160 },
+        "size": { "type": "string", "maxLength": 24 },
+        "quantity": { "type": "number" },
+        "unitPrice": { "type": "number" },
+        "upiDiscount": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "unitBaseCost": { "type": "number" },
+        "unitShippingCost": { "type": "number" },
+        "netProfit": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["cod", "upi"] },
+        "customerName": { "type": "string", "maxLength": 100 },
+        "customerPhone": { "type": "string", "maxLength": 15 },
+        "addressLine": { "type": "string", "maxLength": 260 },
+        "pincode": { "type": "string", "maxLength": 6 },
+        "city": { "type": "string", "maxLength": 80 },
+        "state": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "enum": ["pending_confirmation", "ordered_from_supplier", "shipped", "delivered", "returned_rto"] },
+        "trackingNote": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["orderCode", "productTitle", "totalAmount", "paymentMethod", "customerName", "customerPhone", "addressLine", "pincode", "status", "createdAt"]
+    },
+    "CustomOrder": {
+      "title": "CustomOrder",
+      "description": "Personalized print-on-demand or bulk jersey order (COD disabled; Full UPI or ₹100 Advance).",
+      "type": "object",
+      "properties": {
+        "orderCode": { "type": "string", "maxLength": 20, "pattern": "^TT[0-9]{4,6}$" },
+        "productType": { "type": "string", "maxLength": 100 },
+        "color": { "type": "string", "maxLength": 40 },
+        "size": { "type": "string", "maxLength": 24 },
+        "quantity": { "type": "number" },
+        "customText": { "type": "string", "maxLength": 80 },
+        "designDataUrl": { "type": "string", "maxLength": 620000 },
+        "designFileName": { "type": "string", "maxLength": 120 },
+        "paymentMethod": { "type": "string", "enum": ["upi_full", "advance_100"] },
+        "paymentVerified": { "type": "boolean" },
+        "estimatedTotal": { "type": "number" },
+        "advanceAmount": { "type": "number" },
+        "customerName": { "type": "string", "maxLength": 100 },
+        "customerPhone": { "type": "string", "maxLength": 15 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["awaiting_advance", "in_printing", "dispatched", "completed"] },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["orderCode", "productType", "color", "quantity", "paymentMethod", "customerName", "customerPhone", "status", "createdAt"]
+    },
+    "PartnerLink": {
+      "title": "PartnerLink",
+      "description": "Dynamic GroMo / BankSathi / TurtlemintPro / CSC service cards with configurable referral links.",
+      "type": "object",
+      "properties": {
+        "titleHi": { "type": "string", "maxLength": 120 },
+        "titleEn": { "type": "string", "maxLength": 120 },
+        "category": { "type": "string", "enum": ["savings", "demat", "personal_loan", "business_loan", "credit_card", "credit_line", "investment", "insurance", "csc"] },
+        "providerName": { "type": "string", "maxLength": 80 },
+        "url": { "type": "string", "maxLength": 500 },
+        "badgeHi": { "type": "string", "maxLength": 60 },
+        "badgeEn": { "type": "string", "maxLength": 60 },
+        "descriptionHi": { "type": "string", "maxLength": 260 },
+        "descriptionEn": { "type": "string", "maxLength": 260 },
+        "highlightHi": { "type": "string", "maxLength": 80 },
+        "highlightEn": { "type": "string", "maxLength": 80 },
+        "eligibilityHi": { "type": "array", "maxItems": 8 },
+        "eligibilityEn": { "type": "array", "maxItems": 8 },
+        "isActive": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["titleHi", "titleEn", "category", "providerName", "url", "isActive", "sortOrder"]
+    },
+    "Lead": {
+      "title": "Lead",
+      "description": "Finance, Insurance & CSC customer inquiry lead with commission tracking.",
+      "type": "object",
+      "properties": {
+        "refCode": { "type": "string", "maxLength": 20, "pattern": "^DSH-[A-Z0-9]{6,10}$" },
+        "name": { "type": "string", "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 15 },
+        "category": { "type": "string", "enum": ["banking", "loan", "credit_card", "insurance", "csc", "general"] },
+        "serviceName": { "type": "string", "maxLength": 140 },
+        "vehicleNumber": { "type": "string", "maxLength": 24 },
+        "policyType": { "type": "string", "maxLength": 60 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["new", "in_progress", "completed", "pending"] },
+        "commissionEarned": { "type": "number" },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["refCode", "name", "phone", "category", "serviceName", "status", "createdAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized owner record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 120 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin"] },
+        "createdAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/site_settings/{settingId}": { "schema": "SiteSettings", "description": "Single public settings doc ('default')." },
+    "/products/{productId}": { "schema": "Product", "description": "Public fashion & daily-use product catalog." },
+    "/product_costs/{productId}": { "schema": "ProductCost", "description": "Admin-only private supplier & cost records." },
+    "/orders/{orderId}": { "schema": "Order", "description": "Dropshipping orders & anti-RTO pipeline." },
+    "/custom_orders/{orderId}": { "schema": "CustomOrder", "description": "Custom print/bulk jersey orders with uploaded photo data URL." },
+    "/partner_links/{linkId}": { "schema": "PartnerLink", "description": "Public banking, loan, insurance & CSC referral links." },
+    "/leads/{leadId}": { "schema": "Lead", "description": "Finance, Insurance & CSC leads with commission tracking." },
+    "/admins/{uid}": { "schema": "AdminUser", "description": "Authorized owner directory." }
+  }
+}

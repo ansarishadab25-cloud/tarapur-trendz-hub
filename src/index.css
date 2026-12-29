@@ -1,0 +1,259 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+  --color-trust-950: #062149;
+  --color-trust-900: #0a326d;
+  --color-trust-800: #0f4494;
+  --color-trust-700: #1155cc;
+  --color-trust-600: #1d64e0;
+  --color-trust-100: #e6effc;
+  --color-trust-50: #f3f7fc;
+  --color-seva-700: #047857;
+  --color-seva-600: #059669;
+  --color-seva-500: #10b981;
+  --color-seva-100: #d1fae5;
+  --color-seva-50: #ecfdf5;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
+  font-family: var(--font-sans);
+}
+
+body {
+  min-height: 100dvh;
+  overflow-x: clip;
+  background-color: #f4f7fb;
+  color: #0f172a;
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+  max-height: calc(100dvh - 1.5rem);
+  max-width: min(36rem, calc(100vw - 1.25rem));
+  width: 100%;
+  border: 0;
+  padding: 0;
+  border-radius: 1.25rem;
+  background: #ffffff;
+  box-shadow: 0 25px 50px -12px rgb(10 50 109 / 0.3);
+}
+
+dialog:modal[data-wide="true"] {
+  max-width: min(46rem, calc(100vw - 1.25rem));
+}
+
+dialog::backdrop {
+  background: rgb(6 33 73 / 0.58);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.tricolor-bar {
+  height: 3px;
+  background: linear-gradient(90deg, #f59e0b 0%, #f59e0b 33.33%, #ffffff 33.33%, #ffffff 66.66%, #059669 66.66%, #059669 100%);
+}
+
+:is(a, button, input, select, textarea, summary, [tabindex="0"]):focus-visible {
+  outline: 3px solid #1155cc;
+  outline-offset: 2px;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+select,
+textarea {
+  font: inherit;
+  font-size: max(1rem, 1em);
+}
+
+.field-input:is(:user-invalid, .user-invalid-fallback) {
+  border-color: #dc2626;
+  background-color: #fef2f2;
+}
+
+.field-input:is(:user-invalid, .user-invalid-fallback) + .field-error {
+  display: flex;
+}
+
+.field-error {
+  display: none;
+}
+
+.field-input:user-valid {
+  border-color: #059669;
+}
+
+/* Tab underline indicator (WCAG 1.4.1 non-color shape cue) */
+.seva-tab[aria-selected="true"] {
+  color: #0a326d;
+  position: relative;
+}
+
+.seva-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-block-end: 3px solid #1155cc;
+}
+
+/* FAQ native details/summary accordion */
+.faq-accordion details > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  cursor: pointer;
+}
+
+.faq-accordion details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq-accordion details > summary::before {
+  content: "";
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  flex-shrink: 0;
+  background-color: #1155cc;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat center / contain;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat center / contain;
+  rotate: -90deg;
+}
+
+.faq-accordion details[open] > summary::before {
+  rotate: 0deg;
+  background-color: #047857;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .faq-accordion details > summary::before {
+    transition: rotate 0.2s ease, background-color 0.2s ease;
+  }
+  .faq-accordion details::details-content {
+    interpolate-size: allow-keywords;
+    overflow: clip;
+    contain: layout;
+    transition: block-size 0.25s ease, content-visibility 0.25s ease allow-discrete;
+  }
+}
+
+.faq-accordion details:not([open])::details-content {
+  block-size: 0;
+}
+
+/* Responsive admin tables with container queries */
+.admin-table-wrap {
+  overflow: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.admin-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+}
+
+@container (width < 760px) {
+  .admin-table,
+  .admin-table thead,
+  .admin-table tbody,
+  .admin-table tr,
+  .admin-table th,
+  .admin-table td {
+    display: block;
+  }
+
+  .admin-table thead {
+    display: none;
+  }
+
+  .admin-table tbody tr {
+    margin-block-end: 1rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 1rem;
+    overflow: hidden;
+    background: #ffffff;
+  }
+
+  .admin-table tbody th {
+    background: #f3f7fc;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 0.85rem 1rem;
+    font-weight: 700;
+    color: #0a326d;
+  }
+
+  .admin-table tbody td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.65rem 1rem;
+    border-bottom: 1px solid #f1f5f9;
+    text-align: right;
+  }
+
+  .admin-table tbody td:last-child {
+    border-bottom: 0;
+    justify-content: flex-end;
+    background: #f8fafc;
+  }
+
+  .admin-table tbody td::before {
+    content: attr(data-label);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: #475569;
+    text-align: left;
+    flex-shrink: 0;
+  }
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Printable invoice styling */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .printable-invoice,
+  .printable-invoice * {
+    visibility: visible;
+  }
+  .printable-invoice {
+    position: fixed;
+    inset: 0;
+    background: #ffffff !important;
+    padding: 1.5rem !important;
+    box-shadow: none !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

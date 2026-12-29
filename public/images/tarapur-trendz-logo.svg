@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 180" width="880" height="180" role="img" aria-label="TARAPUR TRENDZ — Fashion, Finance & Digital Seva Hub">
+  <defs>
+    <linearGradient id="hdrBadgeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E3A8A"/>
+      <stop offset="58%" stop-color="#0F4C81"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+    <linearGradient id="hdrGoldGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#FCD34D"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Pure crisp solid white header background -->
+  <rect width="880" height="180" rx="16" fill="#FFFFFF"/>
+
+  <!-- Left App-Icon Style Badge -->
+  <g transform="translate(22, 16)">
+    <rect x="0" y="0" width="148" height="148" rx="34" fill="url(#hdrBadgeGrad)"/>
+    <rect x="7" y="7" width="134" height="134" rx="28" fill="none" stroke="#FFFFFF" stroke-opacity="0.2" stroke-width="2"/>
+
+    <!-- Shopping bag handle -->
+    <path d="M51 45 C51 24, 97 24, 97 45" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/>
+
+    <!-- Shield / bag body -->
+    <path d="M31 47 H117 V82 C117 105 97 119 74 128 C51 119 31 105 31 82 Z" fill="#FFFFFF" fill-opacity="0.13" stroke="#FFFFFF" stroke-width="4.5" stroke-linejoin="round"/>
+
+    <!-- Stylized interlocking TT monogram -->
+    <rect x="43" y="61" width="38" height="9" rx="2.5" fill="#FFFFFF"/>
+    <rect x="57.5" y="61" width="9" height="44" rx="2.5" fill="#FFFFFF"/>
+    <rect x="69" y="71" width="36" height="9" rx="2.5" fill="#FFFFFF"/>
+    <rect x="82.5" y="71" width="9" height="34" rx="2.5" fill="#FFFFFF"/>
+
+    <!-- Upward growth arrow / digital checkmark -->
+    <path d="M46 106 L67 92 L80 100 L105 73" fill="none" stroke="url(#hdrGoldGrad)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M94 72 L106 71 L105 83" fill="none" stroke="#FDE68A" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Digital pixel spark -->
+    <rect x="109" y="29" width="7" height="7" rx="1.5" fill="#F59E0B"/>
+    <rect x="119" y="22" width="5" height="5" rx="1.2" fill="#FFFFFF"/>
+  </g>
+
+  <!-- Right Brand Typography -->
+  <text
+    x="196"
+    y="90"
+    font-family="'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif"
+    font-size="68"
+    font-weight="800"
+    letter-spacing="1.8"
+    fill="#1E3A8A"
+  >TARAPUR <tspan fill="#0F2557">TRENDZ</tspan></text>
+
+  <!-- Crisp horizontal divider with subtle gold fashion accent -->
+  <line x1="198" y1="108" x2="824" y2="108" stroke="#E2E8F0" stroke-width="2.5"/>
+  <line x1="198" y1="108" x2="318" y2="108" stroke="#F59E0B" stroke-width="3.5" stroke-linecap="round"/>
+
+  <!-- Tagline in clean vibrant emerald green -->
+  <text
+    x="198"
+    y="142"
+    font-family="'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif"
+    font-size="27"
+    font-weight="700"
+    letter-spacing="0.9"
+    fill="#059669"
+  >Fashion, Finance &amp; Digital Seva Hub</text>
+</svg>

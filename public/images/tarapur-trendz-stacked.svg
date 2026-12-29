@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 560" width="800" height="560" role="img" aria-label="TARAPUR TRENDZ Stacked Signboard Brand Mark">
+  <defs>
+    <linearGradient id="stkBadgeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E3A8A"/>
+      <stop offset="58%" stop-color="#0F4C81"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+    <linearGradient id="stkGoldGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#FDE68A"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Pure white printable background -->
+  <rect width="800" height="560" fill="#FFFFFF"/>
+
+  <!-- Subtle outer frame for shop signboard usage -->
+  <rect x="20" y="20" width="760" height="520" rx="28" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="3"/>
+
+  <!-- Centered Emblem -->
+  <g transform="translate(275, 58)">
+    <rect x="0" y="0" width="250" height="250" rx="58" fill="url(#stkBadgeGrad)"/>
+    <rect x="12" y="12" width="226" height="226" rx="48" fill="none" stroke="#FFFFFF" stroke-opacity="0.2" stroke-width="3"/>
+
+    <!-- Shopping bag handle -->
+    <path d="M86 76 C86 41, 164 41, 164 76" fill="none" stroke="#FFFFFF" stroke-width="13" stroke-linecap="round"/>
+
+    <!-- Protective shield silhouette -->
+    <path d="M52 80 H198 V138 C198 176 164 200 125 216 C86 200 52 176 52 138 Z" fill="#FFFFFF" fill-opacity="0.13" stroke="#FFFFFF" stroke-width="7.5" stroke-linejoin="round"/>
+
+    <!-- Interlocking TT monogram -->
+    <rect x="73" y="102" width="64" height="15" rx="4" fill="#FFFFFF"/>
+    <rect x="97.5" y="102" width="15" height="74" rx="4" fill="#FFFFFF"/>
+    <rect x="116" y="119" width="61" height="15" rx="4" fill="#FFFFFF"/>
+    <rect x="139" y="119" width="15" height="57" rx="4" fill="#FFFFFF"/>
+
+    <!-- Financial growth arrow / checkmark -->
+    <path d="M77 179 L113 155 L134 168 L178 122" fill="none" stroke="url(#stkGoldGrad)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M160 121 L180 119 L178 139" fill="none" stroke="#FDE68A" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Digital spark -->
+    <rect x="184" y="48" width="12" height="12" rx="2.5" fill="#F59E0B"/>
+    <rect x="200" y="36" width="9" height="9" rx="2" fill="#FFFFFF"/>
+  </g>
+
+  <!-- Main Wordmark -->
+  <text
+    x="400"
+    y="394"
+    text-anchor="middle"
+    font-family="'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif"
+    font-size="68"
+    font-weight="800"
+    letter-spacing="2.2"
+    fill="#1E3A8A"
+  >TARAPUR <tspan fill="#0F2557">TRENDZ</tspan></text>
+
+  <!-- Divider with gold center highlight -->
+  <line x1="140" y1="422" x2="660" y2="422" stroke="#E2E8F0" stroke-width="3"/>
+  <line x1="310" y1="422" x2="490" y2="422" stroke="#F59E0B" stroke-width="4.5" stroke-linecap="round"/>
+
+  <!-- Exact Tagline -->
+  <text
+    x="400"
+    y="468"
+    text-anchor="middle"
+    font-family="'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif"
+    font-size="29"
+    font-weight="700"
+    letter-spacing="0.8"
+    fill="#059669"
+  >Fashion, Finance &amp; Digital Seva Hub</text>
+
+  <text
+    x="400"
+    y="506"
+    text-anchor="middle"
+    font-family="'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif"
+    font-size="16"
+    font-weight="600"
+    fill="#64748B"
+  >Ghazipur, Tarapur, Munger, Bihar - 813221 • +91 9768886886</text>
+</svg>

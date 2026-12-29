@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="TARAPUR TRENDZ App Icon">
+  <defs>
+    <linearGradient id="ttBadgeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E3A8A"/>
+      <stop offset="58%" stop-color="#164E63"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+    <linearGradient id="ttGoldGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#FDE68A"/>
+    </linearGradient>
+  </defs>
+  <!-- Crisp rounded-square app-icon background -->
+  <rect x="24" y="24" width="464" height="464" rx="108" fill="url(#ttBadgeGrad)"/>
+  <rect x="44" y="44" width="424" height="424" rx="92" fill="none" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="4"/>
+
+  <!-- Shopping bag handle rising above shield -->
+  <path d="M186 158 C186 102, 326 102, 326 158" fill="none" stroke="#FFFFFF" stroke-width="24" stroke-linecap="round"/>
+
+  <!-- Protective shield merged with shopping bag body -->
+  <path d="M126 164 H386 V278 C386 350 326 398 256 426 C186 398 126 350 126 278 Z" fill="#FFFFFF" fill-opacity="0.12" stroke="#FFFFFF" stroke-width="14" stroke-linejoin="round"/>
+
+  <!-- Interlocking stylized bold TT monogram -->
+  <!-- Left T -->
+  <rect x="160" y="206" width="118" height="28" rx="6" fill="#FFFFFF"/>
+  <rect x="205" y="206" width="28" height="148" rx="6" fill="#FFFFFF"/>
+  <!-- Right T (offset & interlocking) -->
+  <rect x="242" y="238" width="112" height="28" rx="6" fill="#FFFFFF"/>
+  <rect x="284" y="238" width="28" height="116" rx="6" fill="#FFFFFF"/>
+
+  <!-- Subtle upward financial growth arrow + checkmark sweep -->
+  <path d="M174 360 L236 318 L272 340 L348 256" fill="none" stroke="url(#ttGoldGrad)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M316 254 L352 252 L348 288" fill="none" stroke="#FDE68A" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Minimal digital pixel spark -->
+  <rect x="366" y="122" width="20" height="20" rx="4" fill="#F59E0B"/>
+  <rect x="394" y="102" width="14" height="14" rx="3" fill="#FFFFFF"/>
+  <rect x="396" y="128" width="10" height="10" rx="2" fill="#A7F3D0"/>
+</svg>

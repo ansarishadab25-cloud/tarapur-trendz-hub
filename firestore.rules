@@ -1,0 +1,310 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Database: digital-seva-hub-db (Cloud Firestore)
+// App: TARAPUR TRENDZ — Super-Store & Digital Seva Hub
+//
+// All client-side writes are denied across every collection. Mutations,
+// rate limiting, honeypot checks, HTTPS URL validation, server-side
+// pricing/discount/profit snapshots, anti-loss no-COD enforcement for
+// custom print orders, and public non-PII status tracking (/api/track)
+// are enforced exclusively server-side in server.js via Firebase Admin SDK.
+//
+// Collection: site_settings
+// Document ID: 'default' (singleton public storefront configuration)
+// Fields (public business metadata displayed on storefront; no customer PII):
+//   - brandName: string (required, max 100)
+//   - taglineHi: string (optional, max 160)
+//   - taglineHinglish: string (optional, max 160)
+//   - taglineEn: string (optional, max 160)
+//   - ownerName: string (required, max 100)
+//   - phone: string (required, max 20)
+//   - whatsappNumber: string (required, 10-15 digits, ^[0-9]{10,15}$)
+//   - address: string (required, max 300)
+//   - workingHoursHi: string (optional, max 120)
+//   - workingHoursEn: string (optional, max 120)
+//   - announcement: string (optional, max 200)
+//   - updatedAt: string (optional, ISO 8601 timestamp string, max 40)
+//
+// Collection: products
+// Document ID: slug or auto-generated ID ([a-zA-Z0-9_-]{1,100})
+// Fields (public fashion & daily-use catalog; NO supplier cost or margin fields):
+//   - title: string (required, max 140)
+//   - titleHi: string (optional, max 140)
+//   - category: string (required, enum: women | men | kids | home_gadgets)
+//   - mrp: number (required, > 0)
+//   - sellingPrice: number (required, > 0)
+//   - sizes: list<string> (required, max 10 items, each <= 24)
+//   - images: list<string> (required, max 6 items, relative path or https:// URL)
+//   - rating: number (optional, 1..5)
+//   - reviewCount: number (optional, >= 0)
+//   - inStock: bool (required)
+//   - isActive: bool (required)
+//   - badge: string (optional, max 40)
+//   - description: string (optional, max 500)
+//   - sortOrder: number (optional, 0..999)
+//   - updatedAt: string (optional, ISO 8601 timestamp string, max 40)
+//
+// Collection: product_costs
+// Document ID: productId (matches /products/{productId}; strictly admin-only)
+// Fields (private dropshipping supplier & margin data):
+//   - supplierSource: string (required, max 80)
+//   - supplierCode: string (optional, max 260)
+//   - baseCost: number (required, >= 0)
+//   - shippingCost: number (required, >= 0)
+//   - updatedAt: string (optional, ISO 8601 timestamp string, max 40)
+//
+// Collection: orders
+// Document ID: auto-generated ID (strictly admin-only)
+// Fields (contains customer PII, address & server-snapshotted profit):
+//   - orderCode: string (required, immutable, ^TT[0-9]{4,6}$)
+//   - productId: string (optional, max 100)
+//   - productTitle: string (required, max 160)
+//   - size: string (optional, max 24)
+//   - quantity: number (optional, 1..20)
+//   - unitPrice: number (optional, >= 0)
+//   - upiDiscount: number (optional, >= 0)
+//   - totalAmount: number (required, >= 0)
+//   - unitBaseCost: number (optional, >= 0)
+//   - unitShippingCost: number (optional, >= 0)
+//   - netProfit: number (optional, server-calculated)
+//   - paymentMethod: string (required, enum: cod | upi)
+//   - customerName: string (required, 2..100)
+//   - customerPhone: string (required, 10-15 digits)
+//   - addressLine: string (required, 5..260)
+//   - pincode: string (required, 6 digits)
+//   - city: string (optional, max 80)
+//   - state: string (optional, max 80)
+//   - status: string (required, enum: pending_confirmation | ordered_from_supplier | shipped | delivered | returned_rto)
+//   - trackingNote: string (optional, max 200)
+//   - createdAt: string (required, immutable, ISO 8601 timestamp string, max 40)
+//   - updatedAt: string (optional, ISO 8601 timestamp string, max 40)
+//
+// Collection: custom_orders
+// Document ID: auto-generated ID (strictly admin-only)
+// Fields (contains customer PII & uploaded design data URL; COD disabled):
+//   - orderCode: string (required, immutable, ^TT[0-9]{4,6}$)
+//   - productType: string (required, max 100)
+//   - color: string (required, max 40)
+//   - size: string (optional, max 24)
+//   - quantity: number (required, 1..500)
+//   - customText: string (optional, max 80)
+//   - designDataUrl: string (optional, max 620000, base64 PNG/JPEG/WebP data URL)
+//   - designFileName: string (optional, max 120)
+//   - paymentMethod: string (required, enum: upi_full | advance_100)
+//   - paymentVerified: bool (optional)
+//   - estimatedTotal: number (optional, >= 0)
+//   - advanceAmount: number (optional, >= 0)
+//   - customerName: string (required, 2..100)
+//   - customerPhone: string (required, 10-15 digits)
+//   - notes: string (optional, max 300)
+//   - status: string (required, enum: awaiting_advance | in_printing | dispatched | completed)
+//   - createdAt: string (required, immutable, ISO 8601 timestamp string, max 40)
+//   - updatedAt: string (optional, ISO 8601 timestamp string, max 40)
+//
+// Collection: partner_links
+// Document ID: slug or auto-generated ID ([a-zA-Z0-9_-]{1,100})
+// Fields (public finance, insurance & CSC referral catalog; no PII):
+//   - titleHi: string (required, max 120)
+//   - titleEn: string (required, max 120)
+//   - category: string (required, enum: savings | demat | personal_loan | business_loan | credit_card | insurance | csc)
+//   - providerName: string (required, max 80)
+//   - url: string (required, max 500, empty string or https:// URL)
+//   - badgeHi: string (optional, max 60)
+//   - badgeEn: string (optional, max 60)
+//   - descriptionHi: string (optional, max 260)
+//   - descriptionEn: string (optional, max 260)
+//   - highlightHi: string (optional, max 80)
+//   - highlightEn: string (optional, max 80)
+//   - eligibilityHi: list<string> (optional, max 8 items, each <= 120)
+//   - eligibilityEn: list<string> (optional, max 8 items, each <= 120)
+//   - isActive: bool (required)
+//   - sortOrder: number (required, 0..999)
+//   - updatedAt: string (optional, ISO 8601 timestamp string, max 40)
+//
+// Collection: leads
+// Document ID: auto-generated ID (strictly admin-only)
+// Fields (contains Finance/Insurance/CSC customer PII & commission tracking):
+//   - refCode: string (required, immutable, ^DSH-[A-Z0-9]{6,10}$)
+//   - name: string (required, 2..100)
+//   - phone: string (required, 10-15 digits)
+//   - category: string (required, enum: banking | loan | credit_card | insurance | csc | general)
+//   - serviceName: string (required, 1..140)
+//   - vehicleNumber: string (optional, max 24)
+//   - policyType: string (optional, max 60)
+//   - notes: string (optional, max 500)
+//   - status: string (required, enum: new | in_progress | completed | pending)
+//   - commissionEarned: number (optional, >= 0)
+//   - createdAt: string (required, immutable, ISO 8601 timestamp string, max 40)
+//   - updatedAt: string (optional, ISO 8601 timestamp string, max 40)
+//
+// Collection: admins
+// Document ID: Firebase Auth UID
+// Fields (server-managed authorized owner record):
+//   - email: string (required, max 120)
+//   - displayName: string (optional, max 120)
+//   - role: string (required, enum: admin)
+//   - createdAt: string (required, immutable, ISO 8601 timestamp string, max 40)
+//
+// ===============================================================
+// Access Matrix
+// ===============================================================
+//
+// site_settings/{settingId}:
+//   - get:    public ONLY when settingId == 'default' (public storefront metadata)
+//   - list:   denied
+//   - create: denied (Admin SDK only via server.js ensureSeedData)
+//   - update: denied (Admin SDK only)
+//   - delete: denied (Admin SDK only)
+//
+// products/{productId}:
+//   - get:    verified Google admin (isAdmin()) OR existing doc with isActive == true
+//   - list:   docs with isActive == true (matches where('isActive', '==', true)) OR isAdmin()
+//   - create: denied (Admin SDK only via server.js seed / POST /api/admin/products)
+//   - update: denied (Admin SDK only via PUT /api/admin/products/:id)
+//   - delete: denied (Admin SDK only via DELETE /api/admin/products/:id)
+//
+// partner_links/{linkId}:
+//   - get:    verified Google admin (isAdmin()) OR existing doc with isActive == true
+//   - list:   docs with isActive == true (matches where('isActive', '==', true)) OR isAdmin()
+//   - create: denied (Admin SDK only via server.js seed)
+//   - update: denied (Admin SDK only via PUT /api/admin/links/:id)
+//   - delete: denied (Admin SDK only)
+//
+// product_costs/{productId}:
+//   - get:    verified Google admin only (isAdmin())
+//   - list:   verified Google admin only (isAdmin())
+//   - create: denied (Admin SDK only via server.js seed / POST /api/admin/products)
+//   - update: denied (Admin SDK only via PUT /api/admin/products/:id)
+//   - delete: denied (Admin SDK only via DELETE /api/admin/products/:id)
+//
+// orders/{orderId}:
+//   - get:    verified Google admin only (isAdmin())
+//   - list:   verified Google admin only (isAdmin())
+//   - create: denied (Admin SDK only via POST /api/orders with server pricing & profit snapshot)
+//   - update: denied (Admin SDK only via PATCH /api/admin/orders/:id)
+//   - delete: denied (Admin SDK only)
+//
+// custom_orders/{orderId}:
+//   - get:    verified Google admin only (isAdmin())
+//   - list:   verified Google admin only (isAdmin())
+//   - create: denied (Admin SDK only via POST /api/custom-orders with anti-loss no-COD check)
+//   - update: denied (Admin SDK only via PATCH /api/admin/custom-orders/:id)
+//   - delete: denied (Admin SDK only)
+//
+// leads/{leadId}:
+//   - get:    verified Google admin only (isAdmin())
+//   - list:   verified Google admin only (isAdmin())
+//   - create: denied (Admin SDK only via POST /api/leads with validation, honeypot, rate limit)
+//   - update: denied (Admin SDK only via PATCH /api/admin/leads/:id)
+//   - delete: denied (Admin SDK only via DELETE /api/admin/leads/:id)
+//
+// admins/{uid}:
+//   - get:    self-read only for verified Google admin (isOwner(uid) && isAdmin())
+//   - list:   denied
+//   - create: denied (Admin SDK only via server.js requireAdmin)
+//   - update: denied (Admin SDK only)
+//   - delete: denied (Admin SDK only)
+//
+// All other collections and subcollections:
+//   - read, write: denied
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the caller is signed in with Firebase Auth
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the caller owns the document keyed by userId
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Single bootstrapped shop-owner admin (verified Google sign-in email only; no DB lookup)
+    function isAdmin() {
+      return isAuthenticated()
+        && 'email' in request.auth.token
+        && 'email_verified' in request.auth.token
+        && 'firebase' in request.auth.token
+        && 'sign_in_provider' in request.auth.token.firebase
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email == 'ansarishadab25@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    // ===============================================================
+    // Public Storefront Collections (Admin SDK Writes Only)
+    // ===============================================================
+
+    // Singleton public storefront metadata ('default' doc only; list denied)
+    match /site_settings/{settingId} {
+      allow get: if settingId == 'default';
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    // Public fashion & daily-use catalog (NO supplier cost or margin fields stored here)
+    match /products/{productId} {
+      allow get: if isAdmin() || (resource != null && resource.data.get('isActive', false) == true);
+      allow list: if isAdmin() || resource.data.isActive == true;
+      allow create, update, delete: if false;
+    }
+
+    // Public banking, demat, loan, insurance & CSC referral links
+    match /partner_links/{linkId} {
+      allow get: if isAdmin() || (resource != null && resource.data.get('isActive', false) == true);
+      allow list: if isAdmin() || resource.data.isActive == true;
+      allow create, update, delete: if false;
+    }
+
+    // ===============================================================
+    // Private Admin-Only Collections (Admin SDK Writes Only)
+    // ===============================================================
+
+    // Private supplier sources, codes, base cost & shipping cost
+    match /product_costs/{productId} {
+      allow get, list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // Private customer fashion orders (PII, address & snapshotted profit)
+    match /orders/{orderId} {
+      allow get, list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // Private custom print / bulk jersey orders (PII & uploaded design data URL)
+    match /custom_orders/{orderId} {
+      allow get, list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // Private Finance, Insurance & CSC leads (PII & commission tracking)
+    match /leads/{leadId} {
+      allow get, list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // Server-managed administrator record; self-read only for the verified admin
+    match /admins/{uid} {
+      allow get: if isOwner(uid) && isAdmin();
+      allow list, create, update, delete: if false;
+    }
+
+    // Default deny for all other paths and subcollections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
