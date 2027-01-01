@@ -1,0 +1,10 @@
+.reels{background:#f1f7fa;border-radius:16px;padding:14px;margin:12px 0}
+.reels summary{cursor:pointer;font-size:16px;font-weight:750}
+.reelgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:16px}
+.reelgrid>*{min-width:0;border:none;padding:0}
+.reels label{display:block;font-size:13px;font-weight:650;margin:10px 0}
+.reels input,.reels select{display:block;background:white;color:#153752;border:1px solid #bfd3dc;padding:9px;border-radius:9px;width:100%;margin:4px 0;font:inherit}
+.reels canvas,.reels video{display:block;max-width:100%;width:215px;margin:8px auto;border-radius:14px}
+.reels a{color:#00655e;text-decoration:underline;display:block;text-align:center}
+.reels small{margin:8px 0}
+@media(max-width:720px){.reelgrid{grid-template-columns:minmax(0,1fr)}}

@@ -1,3 +1,4 @@
+import {Reels} from './Reels';
 import {useState} from 'react';
 import './office.css';
 
@@ -53,6 +54,7 @@ export function Office({request}:{request:(url:string,options?:RequestInit)=>Pro
       </div>
       {board&&<>
         <p>{board.paused?'Paused · In-flight drafts may finish':board.enabled?'AI configured · Generate on request':'Manual mode · AI provider pending'} · Owner approval required</p>
+        <Reels locked={!!locked} assign={brief=>{pick(6);run('create',{role:6,brief})}}/>
         {room?<div className="ttoroom">
           {board.roles.map(([name],i)=><button key={name} aria-pressed={role===i} onClick={()=>pick(i)}>
             <Portrait i={i}/><i/><strong>{names[i]}</strong><span>{name}</span><small>{active(i)?active(i)+' open':'Available'}</small>
