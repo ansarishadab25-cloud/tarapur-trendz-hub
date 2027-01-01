@@ -3,7 +3,7 @@ import {useState} from 'react';
 import './office.css';
 
 type Task={platform?:string,id:string,role:number,brief:string,created:number,version:number,status:string,draft?:string,started?:number,source?:string,cost?:number|null};
-type Board={roles:[string,string][],tasks:Task[],enabled:boolean,paused:boolean};
+type Board={brands:Record<string,string>,key:string,roles:[string,string][],tasks:Task[],enabled:boolean,paused:boolean};
 const date=(ms:number)=>new Date(ms).toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'});
 const names=['Aarav','Mira','Kabir','Zoya','Dev','Sara','Nikhil','Anya','Ira','Rohan','Neel','Asha','Kiara','Arjun','Ved','Riya','Zain','Tara','Ayaan','Meera','Ravi','Dia','Sam','Noor'];
 function Portrait({i}:{i:number}){
@@ -25,15 +25,24 @@ export function Office({request}:{request:(url:string,options?:RequestInit)=>Pro
   const [board,set]=useState<Board>(),[open,show]=useState(false),[room,view]=useState(true),[role,pick]=useState(0);
   const [error,warn]=useState(''),[busy,wait]=useState(false),[brief,type]=useState(''),[period,range]=useState('all');
   const [notes,note]=useState<Record<string,string>>({});
-  async function run(action='',fields:object={}){
+  const [business,switchTo]=useState('board'),[label,rename]=useState('');
+  async function run(action='',fields:object={},target=business){
     if(busy)return;
     wait(true);warn('');
-    const url='/api/admin/office';
+    const url=(id:string)=>'/api/admin/office?business='+encodeURIComponent(id);
     try{
-      if(action)await request(url,{method:'POST',body:JSON.stringify({action,...fields})});
+      if(action){
+        const result=await request(url(business),{method:'POST',body:JSON.stringify({action,...fields})});
+        if(action==='business'){target=result.key;rename('')}
+      }
       if(action==='create') {type('');range('all')}
     }catch(e){warn((e as Error).message)}
-    try{set(await request(url))}catch{warn('Could not refresh. Check your login and retry.')}
+    try{
+      const next=await request(url(target));
+      if(next.key!==target)throw Error('Wrong business');
+      if(target!==business){type('');note({});select([]);custom('');range('all');switchTo(target)}
+      set(next);
+    }catch{warn('Could not refresh. Check your login and retry.')}
     finally{wait(false)}
   }
   const [social,department]=useState(false),[targets,select]=useState<string[]>([]),[other,custom]=useState('');
@@ -57,8 +66,18 @@ export function Office({request}:{request:(url:string,options?:RequestInit)=>Pro
         {board&&<button disabled={busy} onClick={()=>run('pause',{paused:!board.paused})}>{board.paused?'Resume':'Pause all'}</button>}
       </div>
       {board&&<>
+        <div className="ttobrands">
+          <label>Active business<select disabled={busy} value={business} onChange={e=>run('',{},e.target.value)}>
+            {Object.entries(board.brands).map(([id,name])=><option key={id} value={id}>{name}</option>)}
+          </select></label>
+          <details><summary>Add business</summary>
+            <input disabled={busy} value={label} maxLength={60} aria-label="Business name" placeholder="Business or client name" onChange={e=>rename(e.target.value)}/>
+            <button disabled={busy||!label.trim()} onClick={()=>run('business',{label})}>Create &amp; switch</button>
+          </details>
+          <small>Switching clears unsaved briefs and local media. Pause all applies to every business.</small>
+        </div>
         <p>{board.paused?'Paused · In-flight drafts may finish':board.enabled?'AI configured · Generate on request':'Manual mode · AI provider pending'} · Owner approval required</p>
-        <Reels locked={!!locked} assign={(brief,platform)=>{choose(6);run('create',{role:6,brief,platforms:[platform]})}}/>
+        <Reels key={business} brand={board.brands[business]} locked={!!locked} assign={(brief,platform)=>{choose(6);run('create',{role:6,brief,platforms:[platform]})}}/>
         <div className="ttorow">
           <button aria-pressed={!social} onClick={()=>choose(0)}>Main team</button>
           {board.roles.length>12&&<button aria-pressed={social} onClick={()=>choose(12)}>Social Media · 12</button>}
@@ -82,7 +101,7 @@ export function Office({request}:{request:(url:string,options?:RequestInit)=>Pro
             <small>{duplicate?'Choose each platform once.':platforms.length?platforms.length+' separate task(s) · Each draft needs its own approval':'No platform selected · General task'}</small>
           </fieldset>
           <textarea maxLength={1600} disabled={locked} value={brief} onChange={e=>type(e.target.value)} aria-label="Task brief" placeholder="Hindi, Hinglish or English mein task likhein…"/>
-          <small>Private details na likhein. Generate sends only the task brief, platform and role to your AI provider. Charges may apply.</small>
+          <small>Private details na likhein. Generate sends only the business name, task brief, platform and role to your AI provider. Charges may apply.</small>
           <button className="ttogo" disabled={locked||duplicate||!brief.trim()} onClick={()=>run('create',{role,brief,platforms:platforms.length?platforms:undefined})}>Assign to {names[role]}</button>
         </div>
         <strong>Task desk · {tasks.length}</strong><small>Latest 100 tasks by creation date · IST. Approval records a decision only. Nothing is sent or published.</small>

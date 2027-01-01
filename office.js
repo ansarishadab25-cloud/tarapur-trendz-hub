@@ -39,8 +39,8 @@ async function generate(task, cfg) {
     method:'POST',redirect:'error',signal:AbortSignal.timeout(35000),
     headers:{'Content-Type':'application/json',Authorization:'Bearer '+process.env.OFFICE_API_KEY},
     body:JSON.stringify({model:process.env.OFFICE_MODEL,max_tokens:800,messages:[
-      {role:'system',content:'You are the Tarapur Trendz '+roles[task.role][0]+'. '+roles[task.role][1]+'. Reply in the language of the brief (Hindi, Hinglish or English). Draft only. You have no live data, browsing or tools. Never claim to perform actions or invent facts, prices or services.'},
-      {role:'user',content:task.platform ? 'Adapt this brief specifically for '+task.platform+' even if your usual specialty differs. Use its format and audience.\n'+task.brief : task.brief}
+      {role:'system',content:'You are the '+roles[task.role][0]+'. '+roles[task.role][1]+'. Reply in the language of the brief (Hindi, Hinglish or English). Draft only. You have no live data, browsing or tools. Never claim to perform actions or invent facts, prices or services.'},
+      {role:'user',content:'Business: '+task.brand+'\n'+(task.platform ? 'Adapt this brief specifically for '+task.platform+' even if your usual specialty differs. Use its format and audience.\n'+task.brief : task.brief)}
     ]})
   });
   if (!result.ok) throw new Error('Provider unavailable');
@@ -54,15 +54,36 @@ async function generate(task, cfg) {
 export function registerOffice(app, db, requireAdmin) {
   const base='/api/admin/office';
   const ref=db.collection('office_private').doc('board');
-  const tasks=ref.collection('tasks');
+  const directory=data=>({board:'Tarapur Trendz',...data?.brands});
+  const collection=id=>ref.collection(id==='board'?'tasks':'tasks_'+id);
   app.use(base,requireAdmin,(_req,res,next)=>{res.set('Cache-Control','private, no-store');next();});
+  app.use(base,async(req,res,next)=>{
+    const brands=directory((await ref.get()).data());
+    const key=req.query.business??'board';
+    if(typeof key!=='string'||!Object.hasOwn(brands,key))return res.status(404).json({error:'Unknown business'});
+    res.locals.office={brands,key,tasks:collection(key)};
+    next();
+  });
   app.get(base,async (_req,res)=>{
+    const {brands,key,tasks}=res.locals.office;
     const [state,list]=await Promise.all([ref.get(),tasks.orderBy('created','desc').limit(100).get()]);
-    res.json({roles,paused:state.data()?.paused===true,enabled:config().enabled,tasks:list.docs.map(d=>d.data())});
+    res.json({brands,key,roles,paused:state.data()?.paused===true,enabled:config().enabled,tasks:list.docs.map(d=>d.data())});
   });
   app.post(base,async (req,res)=>{
     try {
       const {action,id,role,brief,draft,paused}=req.body||{};
+      const {tasks,key,brands}=res.locals.office;
+      if(action==='business'){
+        const label=typeof req.body.label==='string'?req.body.label.trim():'';
+        if(!label||label.length>60||/[\x00-\x1f]/.test(label))bad('Check business name');
+        const newKey=randomUUID();
+        await db.runTransaction(async tx=>{
+          const current=directory((await tx.get(ref)).data());
+          if(Object.values(current).some(s=>s.toLowerCase()===label.toLowerCase()))bad('Business already exists',409);
+          tx.set(ref,{brands:{...current,[newKey]:label}},{merge:true});
+        });
+        return res.json({ok:true,key:newKey});
+      }
       if(action==='pause' && typeof paused==='boolean'){
         await ref.set({paused},{merge:true});
         return res.json({ok:true});
@@ -105,7 +126,7 @@ export function registerOffice(app, db, requireAdmin) {
       });
       if(job){
         let output;
-        try { output=await generate(job,cfg); } catch { output=null; }
+        try { output=await generate({...job,brand:brands[key]},cfg); } catch { output=null; }
         await db.runTransaction(async tx=>{
           const current=(await tx.get(doc)).data();
           if(current?.version!==job.version) return;

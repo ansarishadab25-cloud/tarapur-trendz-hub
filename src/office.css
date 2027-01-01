@@ -42,3 +42,6 @@
 .ttoroom i{z-index:1}
 .ttoroom i::after{content:'';display:block;height:2px;background:#77ebcf;width:12px;margin:6px}
 .tto article>button{font-size:12px;margin-bottom:10px}
+.ttobrands{margin:12px 0;background:#f5f8fc;padding:12px;border-radius:12px}
+.ttobrands select,.ttobrands input{display:block;background:white;color:inherit;padding:10px;width:100%;border:1px solid #bdcbd9;border-radius:10px;margin:6px 0}
+.ttobrands summary{cursor:pointer;font-weight:700;margin:8px 0}

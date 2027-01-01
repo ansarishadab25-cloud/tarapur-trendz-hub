@@ -2,16 +2,22 @@ import express from 'express';
 import {registerOffice} from './office.js';
 import assert from 'node:assert/strict';
 const map=new Map();
-const doc=(id)=>({id,data:()=>map.get(id),get:async()=>({data:()=>map.get(id)}),set:async d=>map.set(id,d),collection:()=>db.collection()});
-const db={collection:()=>({doc,orderBy:()=>({limit:()=>({get:async()=>({docs:Array.from(map.keys()).filter(k=>k!=='board').map(doc).reverse()})})})}),runTransaction:fn=>fn({get:r=>r.get(),update:(r,o)=>map.set(r.id,{...map.get(r.id),...o}),create:(r,o)=>map.set(r.id,o)})};
+const spaces=new Map();
+const collection=(rows)=>({
+ doc:id=>({id,rows,data:()=>rows.get(id),get:async()=>({data:()=>rows.get(id)}),set:async d=>rows.set(id,{...rows.get(id),...d}),
+   collection:name=>{if(!spaces.has(name))spaces.set(name,name==='tasks'?map:new Map());return collection(spaces.get(name))}}),
+ orderBy:()=>({limit:()=>({get:async()=>({docs:[...rows.values()].reverse().map(v=>({data:()=>v}))})})})
+});
+const root=new Map();
+const db={collection:()=>collection(root),runTransaction:fn=>fn({get:r=>r.get(),set:(r,d)=>r.set(d),update:(r,d)=>r.set(d),create:(r,d)=>r.set(d)})};
 const app=express(); app.use(express.json());
 let allowed=false;
 registerOffice(app,db,(req,res,next)=>{if(!allowed)return res.sendStatus(403);req.adminUser={uid:'owner'};next()});
 delete process.env.OFFICE_API_KEY;
 const server=app.listen(0,'127.0.0.1',async()=>{
 const url='http://127.0.0.1:'+server.address().port;
-const send=async(body,status=200)=>{
-const r=await fetch(url+'/api/admin/office',body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});
+const send=async(body,status=200,key="board")=>{
+const r=await fetch(url+'/api/admin/office?business='+key,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});
 assert.equal(r.status,status);if(status===200)return r.json()};
 await send(null,403);allowed=true;
 await send({action:'create',role:0,brief:'hello'});
@@ -32,6 +38,14 @@ assert.deepEqual(pair.map(t=>t.platform).sort(),batch.platforms);
 await send({action:'draft',id:pair[0].id,version:1,draft:'First'});
 await send({action:'approve',id:pair[0].id,version:2});
 assert.equal(map.get(pair[1].id).status,'assigned');
+const client=await send({action:'business',label:'Client Shop'});
+await send({action:'business',label:'client shop'},409);
+await send(null,404,'missing');
+assert.equal((await send(null,200,client.key)).tasks.length,0);
+await send({action:'approve',id,version:3},409,client.key);
+await send({action:'create',brief:'New',role:6},200,client.key);
+assert.equal((await send(null,200,client.key)).tasks.length,1);
+assert.ok(!(await send()).tasks.some(t=>t.brief==='New'));
 await send({action:'pause',paused:true});
 await send({action:'create',role:0,brief:'x'},409);
 console.log('Office workflow checks passed'); server.close()

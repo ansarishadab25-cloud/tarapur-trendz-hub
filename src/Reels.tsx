@@ -14,7 +14,7 @@ const prompts=[
   'Prepare a proposed posting calendar and disclosure checklist. Do not post.',
   'Analyze provided performance numbers only. Suggest an A/B hook test.'
 ];
-function paint(canvas:HTMLCanvasElement,images:ImageBitmap[],lines:string[],mode:number,host:number,t:number,level:number){
+function paint(canvas:HTMLCanvasElement,images:ImageBitmap[],lines:string[],mode:number,host:number,t:number,level:number,brand:string){
   const c=canvas.getContext('2d')!;
   const grad=c.createLinearGradient(0,0,720,1280);
   grad.addColorStop(0,'#0c1d43');grad.addColorStop(1,'#005e60');
@@ -27,7 +27,7 @@ function paint(canvas:HTMLCanvasElement,images:ImageBitmap[],lines:string[],mode
     c.fillText(s,340,y,576);
   }
   oval(650,210,290,270,'#56f1c911');oval(20,1160,350,320,'#56f1c911');
-  label('TARAPUR  /  TRENDZ',132,25,'#81f4d6');
+  label(brand.toUpperCase(),132,25,'#81f4d6');
   label(lines[0]||'Your product',224,56);
   const index=Math.min(images.length-1,Math.floor(t*images.length));
   const pic=images[index];
@@ -52,12 +52,12 @@ function paint(canvas:HTMLCanvasElement,images:ImageBitmap[],lines:string[],mode
     c.restore();
   }
   label(lines[1]||'One key detail',933,42);
-  label(lines[2]||'Message Tarapur Trendz',1030,33,'#91f8d6');
+  label(lines[2]||'Message us',1030,33,'#91f8d6');
   if(mode===1)label('VIRTUAL PRESENTER',1100,20,'#b7d6d7');
   c.fillStyle='#8efad9';c.fillRect(56,1140,568*t,6);
 }
 
-export function Reels({locked,assign}:{locked:boolean,assign:(text:string,platform:string)=>void}){
+export function Reels({locked,assign,brand}:{brand:string,locked:boolean,assign:(text:string,platform:string)=>void}){
   const [mode,setMode]=useState(0),[host,setHost]=useState(0),[platform,network]=useState(0);
   const [role,pick]=useState(1),[lines,edit]=useState(['','','']),[extra,notes]=useState('');
   const [images,setImages]=useState<ImageBitmap[]>([]),[audio,voice]=useState<File>();
@@ -67,7 +67,7 @@ export function Reels({locked,assign}:{locked:boolean,assign:(text:string,platfo
   const disabled=locked||busy;
   useEffect(()=>()=>images.forEach(i=>i.close()),[images]);
   useEffect(()=>()=>{if(out)URL.revokeObjectURL(out)},[out]);
-  useEffect(()=>{save('');status('');if(canvas.current)paint(canvas.current,images,lines,mode,host,0,0)},[images,lines,mode,host,audio,platform]);
+  useEffect(()=>{save('');status('');if(canvas.current)paint(canvas.current,images,lines,mode,host,0,0,brand)},[images,lines,mode,host,audio,platform,brand]);
   useEffect(()=>()=>stop.current?.(),[]);
   useEffect(()=>{if(locked)stop.current?.()},[locked]);
   async function load(files:File[]){
@@ -121,7 +121,7 @@ export function Reels({locked,assign}:{locked:boolean,assign:(text:string,platfo
           if(Math.floor(s)!==last){last=Math.floor(s);status('Rendering · '+last+' / '+Math.ceil(seconds)+' s · Keep this tab open')}
           meter?.getByteFrequencyData(samples);
           const level=Math.min(1,samples.reduce((a,b)=>a+b,0)/8000);
-          paint(el,images,lines,mode,host,Math.min(s/seconds,1),level);
+          paint(el,images,lines,mode,host,Math.min(s/seconds,1),level,brand);
           if(s>=seconds&&rec.state==='recording')rec.stop();
         },42);
       });
@@ -153,7 +153,7 @@ export function Reels({locked,assign}:{locked:boolean,assign:(text:string,platfo
     <button className="ttogo" onClick={render} disabled={disabled||!images.length||!lines.every(l=>l.trim())||(mode!==0&&!audio)}>Render 9:16 video</button>
     {busy&&<button onClick={()=>stop.current?.()}>Cancel</button>}
     <small role="status">{msg}</small>
-    {out&&<><video controls playsInline src={out}/><a href={out} download={'TarapurTrendz.'+ext.current}>Download video</a></>}
+    {out&&<><video controls playsInline src={out}/><a href={out} download={'Reel.'+ext.current}>Download video</a></>}
     </div></div>
   </details>
 }
