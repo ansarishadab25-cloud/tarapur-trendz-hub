@@ -1,3 +1,4 @@
+import { Office } from '../Office';
 import { useEffect, useState, type FormEvent } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import {
@@ -378,6 +379,7 @@ export function AdminPage({ settings, assistanceData, onBackHome }: AdminPagePro
               </div>
             )}
 
+            <Office request={authedFetch} />
             {/* Revenue & Profit Summary Cards */}
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               <div className="rounded-2xl border border-slate-200 bg-white p-4">

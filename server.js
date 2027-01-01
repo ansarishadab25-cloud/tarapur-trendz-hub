@@ -1,3 +1,4 @@
+import { registerOffice } from './office.js';
 import express from 'express';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -1390,6 +1391,7 @@ const assistanceModule = createAssistanceRouter({
 app.use('/api/assistance', assistanceModule.router);
 
 // Mount strictly admin-only E-Commerce system router (categories, suppliers, inventory, customers, profit margins, authorized API status)
+registerOffice(app, db, requireAdmin);
 const ecommerceModule = createEcommerceRouter({ db, requireAdmin });
 app.use('/api/ecommerce', ecommerceModule.router);
 

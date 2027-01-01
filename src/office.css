@@ -1,0 +1,37 @@
+.tto{background:white;border:1px solid #dbe5ec;border-radius:22px;overflow:hidden;color:#122f50;font:14px/1.5 'Plus Jakarta Sans',system-ui,sans-serif;margin-bottom:22px}
+.tto *{box-sizing:border-box}
+.tto button{cursor:pointer;border:1px solid #d7e2eb;padding:10px 13px;font:inherit;font-weight:650;color:inherit;background:white;border-radius:13px}
+.tto button:disabled{cursor:default;opacity:.48}
+.tto button:hover:not(:disabled){border-color:#078574}
+.tto button[aria-pressed=true],.tto .ttogo{background:#006f61;color:white;border-color:#006f61}
+.tto .ttobar{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;color:white;background:linear-gradient(110deg,#0b2549,#114972 55%,#006e66);padding:20px;border:none;border-radius:0}
+.ttobar span:first-child{font-size:25px;font-weight:800}
+.tto small{display:block;font-size:12px;font-weight:500;color:#536778}
+.ttobar small{color:#99eee0;font-size:10px;letter-spacing:1.4px}
+.ttopad{padding:clamp(12px,3vw,26px)}
+.ttorow{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.tto p{margin:12px 0;color:#415976}
+.tto [role=alert]{color:#a02424}
+.ttoroom,.ttoteam,.ttostats{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(142px,1fr));margin:14px 0}
+.ttoroom{grid-template-columns:repeat(6,1fr);padding:14px;border-radius:18px;background:repeating-linear-gradient(90deg,#eedfc8 0 23px,#ead8bf 23px 24px)}
+.ttoroom button{position:relative;display:flex;flex-direction:column;align-items:center;background:linear-gradient(#deefef 77px,#e3b687 77px 93px,#fff 93px);border-top:5px solid #bfd4d7;box-shadow:0 4px 0 #152c401c;padding:6px 3px 10px}
+.ttoroom button:nth-child(4n+2){background-image:linear-gradient(#e7e4fa 77px,#e3b687 77px 93px,#fff 93px)}
+.ttoroom button[aria-pressed=true]{background:linear-gradient(#bdeadd 77px,#d6a679 77px 93px,#006f61 93px);outline:2px solid #006f61}
+.ttoroom i{margin:-26px 0 13px;width:49px;height:29px;border-radius:4px;background:radial-gradient(circle,#c9dfed 2px,#435a74 3px);border-bottom:4px solid #263d56}
+.ttoroom span{font-size:12px}
+.tto [aria-pressed=true] small{color:#ccfff3}
+.ttostats div,.ttobrief{background:#edf5fa;border-radius:14px;padding:14px}
+.ttostats div{text-transform:capitalize}
+.ttostats b{display:block;font-size:23px}
+.ttoteam button{display:flex;align-items:center;text-align:left;font-size:12px;padding:7px;gap:6px}
+.ttoteam svg{width:36px;flex:none}
+.ttobrief{margin:18px 0}
+.ttobrief strong{font-size:18px}
+.ttobrief p{margin:3px 0}
+.tto textarea{display:block;background:white;width:100%;border:1px solid #bdcbd9;border-radius:10px;padding:12px;font:inherit;margin:10px 0;min-height:80px}
+.ttobrief button{margin-top:12px}
+.tto article{padding:17px 0;border-top:1px solid #dae4ee;margin-top:12px;overflow-wrap:anywhere}
+.tto article p,.tto blockquote{white-space:pre-wrap}
+.tto blockquote{background:#eef9f7;border-left:3px solid #008872;padding:14px;margin:10px 0}
+@media(max-width:950px){.ttoroom{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:570px){.ttoroom,.ttoteam,.ttostats{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.ttoroom{padding:8px}.ttorow button{font-size:12px;padding:10px}.ttoteam button{overflow-wrap:anywhere}.ttobar span:last-child{font-size:12px}}
