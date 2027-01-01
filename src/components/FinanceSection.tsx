@@ -21,6 +21,7 @@ import {
 import { buildWhatsAppUrl, EXTRA_CSC_INFO } from '../data/catalog';
 import { buildServiceInquiryWaUrl, FINANCIAL_CATEGORIES } from '../data/financialCatalog';
 import { tr } from '../data/translations';
+import { ServiceDetails } from './ServiceDetails';
 import { NativeDialog } from './NativeDialog';
 import { InsuranceDeskPro } from './InsuranceDeskPro';
 import type { Lang, PartnerCategory, PartnerLink, SiteSettings } from '../data/types';
@@ -62,6 +63,7 @@ export function FinanceSection({ lang, partnerLinks, settings }: FinanceSectionP
   const query = searchQuery.trim().toLowerCase();
   const showDirectory = !selectedCategory && !query;
   const hindi = lang === 'hi';
+  const detailsLabel = hindi ? 'जानकारी और पात्रता' : lang === 'hinglish' ? 'Details aur eligibility' : 'Details & eligibility';
   const categories = useMemo(() => FINANCIAL_CATEGORIES.flatMap(({ id, labelHi, labelEn }) => {
     if (id === 'all') return [];
     const links = activeLinks.filter((item) => item.category === id);
@@ -214,12 +216,12 @@ export function FinanceSection({ lang, partnerLinks, settings }: FinanceSectionP
           <p className="mt-1.5 line-clamp-2 text-xs text-slate-600 leading-relaxed">{desc}</p>
         </div>
 
-        <div className="mt-4 flex gap-2">
+        <div className="mt-4 flex flex-wrap gap-2">
           <a
             href={applyHref}
             target="_blank"
             rel="noopener noreferrer"
-            className={`flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-extrabold text-white transition ${
+            className={`flex min-h-[42px] min-w-28 flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-extrabold text-white transition ${
               hasReferralUrl
                 ? 'bg-trust-700 hover:bg-trust-800'
                 : 'bg-seva-600 hover:bg-seva-700'
@@ -236,10 +238,10 @@ export function FinanceSection({ lang, partnerLinks, settings }: FinanceSectionP
             type="button"
             onClick={() => setActiveDoc(svc)}
             className="flex min-h-[42px] items-center justify-center gap-1 rounded-xl border border-slate-300 bg-slate-50 px-3 text-xs font-bold text-slate-700 hover:bg-trust-50 cursor-pointer"
-            aria-label={`Required documents for ${title}`}
+            aria-label={`${detailsLabel} — ${title}`}
           >
             <FileCheck2 className="h-3.5 w-3.5 text-trust-700" aria-hidden="true" />
-            <span>Docs</span>
+            <span>{detailsLabel}</span>
           </button>
         </div>
       </article>
@@ -411,29 +413,18 @@ export function FinanceSection({ lang, partnerLinks, settings }: FinanceSectionP
         </div>
       </div>
 
-      {/* Required Documents Modal */}
+      {/* Catalogue details */}
       <NativeDialog
         open={Boolean(activeDoc)}
         onClose={() => setActiveDoc(null)}
         titleId="doc-modal-title"
-        title={activeDoc ? (lang === 'hi' ? activeDoc.titleHi : activeDoc.titleEn) : ''}
-        subtitle={
-          activeDoc ? `${activeDoc.providerName} • ${activeDoc.badgeEn} • ${activeDoc.highlightEn}` : ''
-        }
+        title={activeDoc ? (hindi && activeDoc.titleHi) || activeDoc.titleEn : ''}
+        subtitle={activeDoc?.providerName}
+        closeLabel={hindi ? 'बंद करें' : 'Close'}
       >
         {activeDoc && (
           <div className="space-y-4">
-            <ul className="space-y-2.5">
-              {(lang === 'hi' ? activeDoc.eligibilityHi : activeDoc.eligibilityEn).map((docText) => (
-                <li
-                  key={docText}
-                  className="flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-800"
-                >
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-seva-600" aria-hidden="true" />
-                  <span>{docText}</span>
-                </li>
-              ))}
-            </ul>
+            <ServiceDetails service={activeDoc} lang={lang} />
             <div className="flex flex-col gap-2.5 sm:flex-row">
               <a
                 href={
