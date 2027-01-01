@@ -12,7 +12,19 @@ const roles = [
   ['Designer','Prepare a visual brief'],
   ['Orders','Plan delivery and return follow-up'],
   ['Technical','Triage reported issues'],
-  ['Public Assistance','Explain documents and flag details to verify']
+  ['Public Assistance','Explain documents and flag details to verify'],
+  ['Instagram Manager','Draft Reels and Stories with a hook and caption'],
+  ['Facebook Manager','Plan Facebook posts and Reels for the intended community'],
+  ['YouTube Manager','Suggest Shorts titles, descriptions and a shot list'],
+  ['WhatsApp Manager','Prepare Status copy and replies for opted-in contacts'],
+  ['Trend Hunter','Assess supplied trends and suggest ideas to test'],
+  ['Script Writer','Write a timed script, hook and call to action'],
+  ['AI Presenter','Prepare on-camera dialogue and delivery cues'],
+  ['Video Editor','Plan shot timing, cuts, subtitles and framing'],
+  ['Graphic Designer','Create a thumbnail or poster brief'],
+  ['SEO Expert','Suggest relevant titles, keywords and hashtags'],
+  ['Analytics Manager','Compare owner-supplied metrics and plan an experiment'],
+  ['Comment Manager','Draft replies and flag sensitive comments for the owner']
 ];
 const bad = (message, status=400) => { throw Object.assign(new Error(message), {publicStatus:status}); };
 function config() {
@@ -28,7 +40,7 @@ async function generate(task, cfg) {
     headers:{'Content-Type':'application/json',Authorization:'Bearer '+process.env.OFFICE_API_KEY},
     body:JSON.stringify({model:process.env.OFFICE_MODEL,max_tokens:800,messages:[
       {role:'system',content:'You are the Tarapur Trendz '+roles[task.role][0]+'. '+roles[task.role][1]+'. Reply in the language of the brief (Hindi, Hinglish or English). Draft only. You have no live data, browsing or tools. Never claim to perform actions or invent facts, prices or services.'},
-      {role:'user',content:task.brief}
+      {role:'user',content:task.platform ? 'Adapt this brief specifically for '+task.platform+' even if your usual specialty differs. Use its format and audience.\n'+task.brief : task.brief}
     ]})
   });
   if (!result.ok) throw new Error('Provider unavailable');
@@ -64,7 +76,14 @@ export function registerOffice(app, db, requireAdmin) {
         if(state?.paused) bad('Office paused',409);
         if(create){
           if(!Number.isInteger(role)||!roles[role]||typeof brief!=='string'||!brief.trim()||brief.length>1600) bad('Check role and brief');
-          tx.create(doc,{id:doc.id,role,brief:brief.trim(),created:now,status:'assigned',version:1});
+          const platforms=req.body.platforms ?? [''];
+          if(!Array.isArray(platforms)||!platforms.length||platforms.length>8||
+            platforms.some(p=>typeof p!=='string'||p.length>50||/[\u0000-\u001f]/.test(p)||p!==p.trim()||(!p&&platforms.length>1))||
+            new Set(platforms.map(p=>p.toLowerCase())).size!==platforms.length) bad('Check platforms');
+          for(const [index,platform] of platforms.entries()){
+            const target=index?tasks.doc(randomUUID()):doc;
+            tx.create(target,{id:target.id,role,platform,brief:brief.trim(),created:now,status:'assigned',version:1});
+          }
           return;
         }
         const t=(await tx.get(doc)).data();

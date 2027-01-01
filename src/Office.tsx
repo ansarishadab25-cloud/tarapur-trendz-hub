@@ -1,11 +1,11 @@
-import {Reels} from './Reels';
+import {Reels,networks} from './Reels';
 import {useState} from 'react';
 import './office.css';
 
-type Task={id:string,role:number,brief:string,created:number,version:number,status:string,draft?:string,started?:number,source?:string,cost?:number|null};
+type Task={platform?:string,id:string,role:number,brief:string,created:number,version:number,status:string,draft?:string,started?:number,source?:string,cost?:number|null};
 type Board={roles:[string,string][],tasks:Task[],enabled:boolean,paused:boolean};
 const date=(ms:number)=>new Date(ms).toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'});
-const names=['Aarav','Mira','Kabir','Zoya','Dev','Sara','Nikhil','Anya','Ira','Rohan','Neel','Asha'];
+const names=['Aarav','Mira','Kabir','Zoya','Dev','Sara','Nikhil','Anya','Ira','Rohan','Neel','Asha','Kiara','Arjun','Ved','Riya','Zain','Tara','Ayaan','Meera','Ravi','Dia','Sam','Noor'];
 function Portrait({i}:{i:number}){
   const shirt=['#20796f','#6750a9','#376aca','#bd592f'][i%4];
   const skin=['#c88051','#f1bb8a','#a96644'][i%3];
@@ -36,6 +36,10 @@ export function Office({request}:{request:(url:string,options?:RequestInit)=>Pro
     try{set(await request(url))}catch{warn('Could not refresh. Check your login and retry.')}
     finally{wait(false)}
   }
+  const [social,department]=useState(false),[targets,select]=useState<string[]>([]),[other,custom]=useState('');
+  const platforms=[...targets,...(other.trim()?[other.trim()]:[])];
+  const duplicate=new Set(platforms.map(p=>p.toLowerCase())).size!==platforms.length;
+  const choose=(i:number)=>{pick(i);department(i>=12)};
   const today=date(Date.now());
   const tasks=board?.tasks.filter(t=>period==='all'||date(t.created).startsWith(today.slice(0,period==='day'?10:7)))||[];
   const usage=tasks.filter(t=>t.source==='AI');
@@ -54,29 +58,45 @@ export function Office({request}:{request:(url:string,options?:RequestInit)=>Pro
       </div>
       {board&&<>
         <p>{board.paused?'Paused · In-flight drafts may finish':board.enabled?'AI configured · Generate on request':'Manual mode · AI provider pending'} · Owner approval required</p>
-        <Reels locked={!!locked} assign={brief=>{pick(6);run('create',{role:6,brief})}}/>
+        <Reels locked={!!locked} assign={(brief,platform)=>{choose(6);run('create',{role:6,brief,platforms:[platform]})}}/>
+        <div className="ttorow">
+          <button aria-pressed={!social} onClick={()=>choose(0)}>Main team</button>
+          {board.roles.length>12&&<button aria-pressed={social} onClick={()=>choose(12)}>Social Media · 12</button>}
+        </div>
         {room?<div className="ttoroom">
-          {board.roles.map(([name],i)=><button key={name} aria-pressed={role===i} onClick={()=>pick(i)}>
-            <Portrait i={i}/><i/><strong>{names[i]}</strong><span>{name}</span><small>{active(i)?active(i)+' open':'Available'}</small>
+          {board.roles.map(([name],i)=>(i>=12)===social&&<button key={name} aria-pressed={role===i} onClick={()=>pick(i)}>
+            <span className="ttoseat"><Portrait i={i}/></span><i/><strong>{names[i]}</strong><span>{name}</span><small>{active(i)?active(i)+' open':'Available'}</small>
           </button>)}
         </div>:<>
           <div className="ttorow">{[['all','Recent'],['day','Today'],['month','This month']].map(([k,v])=><button key={k} aria-pressed={period===k} onClick={()=>range(k)}>{v}</button>)}</div>
           <div className="ttostats">{['assigned','working','review','approved','rejected'].map(k=><div key={k}>{k}<b>{tasks.filter(t=>t.status===k).length}</b></div>)}</div>
           <p>Estimated AI cost · {usage.length&&usage.every(t=>t.cost!=null)?'₹'+usage.reduce((s,t)=>s+(t.cost||0),0).toFixed(3):'—'} · {usage.length} AI drafts</p>
-          <div className="ttoteam">{board.roles.map(([name],i)=><button key={name} aria-pressed={role===i} onClick={()=>pick(i)}><Portrait i={i}/><span>{name}<small>{tasks.filter(t=>t.role===i).length} tasks</small></span></button>)}</div>
+          <div className="ttoteam">{board.roles.map(([name],i)=>(i>=12)===social&&<button key={name} aria-pressed={role===i} onClick={()=>pick(i)}><Portrait i={i}/><span>{name}<small>{tasks.filter(t=>t.role===i).length} tasks</small></span></button>)}</div>
         </>}
-        <div className="ttobrief">
+        <div className="ttobrief" tabIndex={-1}>
           <strong>{names[role]} · {board.roles[role][0]}</strong><p>{board.roles[role][1]}</p>
+          <fieldset disabled={locked}><legend>Choose one or more platforms</legend>
+            <div className="ttorow">{[...networks,'LinkedIn','Pinterest','X'].map(p=>
+              <button key={p} aria-pressed={targets.includes(p)} onClick={()=>select(targets.includes(p)?targets.filter(t=>t!==p):[...targets,p])}>{p}</button>)}</div>
+            <input aria-label="Other platform" placeholder="Other platform (optional)" maxLength={50} value={other} onChange={e=>custom(e.target.value)}/>
+            <small>{duplicate?'Choose each platform once.':platforms.length?platforms.length+' separate task(s) · Each draft needs its own approval':'No platform selected · General task'}</small>
+          </fieldset>
           <textarea maxLength={1600} disabled={locked} value={brief} onChange={e=>type(e.target.value)} aria-label="Task brief" placeholder="Hindi, Hinglish or English mein task likhein…"/>
-          <small>Private details na likhein. Generate sends only the task brief and role to your AI provider. Charges may apply.</small>
-          <button className="ttogo" disabled={locked||!brief.trim()} onClick={()=>run('create',{role,brief})}>Assign to {names[role]}</button>
+          <small>Private details na likhein. Generate sends only the task brief, platform and role to your AI provider. Charges may apply.</small>
+          <button className="ttogo" disabled={locked||duplicate||!brief.trim()} onClick={()=>run('create',{role,brief,platforms:platforms.length?platforms:undefined})}>Assign to {names[role]}</button>
         </div>
         <strong>Task desk · {tasks.length}</strong><small>Latest 100 tasks by creation date · IST. Approval records a decision only. Nothing is sent or published.</small>
         {tasks.length===0&&<p>No tasks here yet. Select a teammate and assign a brief.</p>}
         {tasks.map(t=>{
           const args={id:t.id,version:t.version};
           return <article key={t.id}><small>{date(t.created)} · {board.roles[t.role][0]} · {t.status} {t.source&&'· '+t.source}</small>
-            <p>{t.brief}</p>{t.draft&&<blockquote>{t.draft}</blockquote>}
+            <strong>{t.platform||'General'} · {names[t.role]}</strong>
+            <p>{t.brief}</p>
+            <button disabled={locked} onClick={e=>{
+              if(brief.trim()&&!confirm('Replace the current task brief?'))return;
+              choose(t.role);type(t.brief);select([]);custom('');
+              e.currentTarget.closest('.tto')?.querySelector<HTMLElement>('.ttobrief')?.focus();
+            }}>Reuse for another platform</button>{t.draft&&<blockquote>{t.draft}</blockquote>}
             {(t.status==='assigned'||(t.status==='working'&&Date.now()-(t.started||0)>90000))&&<>
               <textarea aria-label="Manual draft" maxLength={6000} value={notes[t.id]||''} onChange={e=>note({...notes,[t.id]:e.target.value})} placeholder="Write a draft yourself…"/>
               <div className="ttorow"><button disabled={locked||!notes[t.id]?.trim()} onClick={()=>run('draft',{...args,draft:notes[t.id]})}>Submit draft</button>

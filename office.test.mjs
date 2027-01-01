@@ -21,7 +21,19 @@ await send({action:'approve',id,version:1},409);
 await send({action:'draft',id,version:1,draft:'ok'});
 await send({action:'reject',id,version:2});
 await send({action:'approve',id,version:2},409);
+const batch={action:'create',role:17,brief:'Write a hook',platforms:['Instagram Reels','YouTube Shorts']};
+await send({...batch,platforms:['X','x']},400);
+await send(batch);
+const board=await send();
+assert.equal(board.roles.length,24);
+const pair=board.tasks.filter(t=>t.role===17);
+assert.equal(pair.length,2);
+assert.deepEqual(pair.map(t=>t.platform).sort(),batch.platforms);
+await send({action:'draft',id:pair[0].id,version:1,draft:'First'});
+await send({action:'approve',id:pair[0].id,version:2});
+assert.equal(map.get(pair[1].id).status,'assigned');
 await send({action:'pause',paused:true});
 await send({action:'create',role:0,brief:'x'},409);
 console.log('Office workflow checks passed'); server.close()
 });
+

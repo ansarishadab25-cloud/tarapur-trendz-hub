@@ -35,3 +35,10 @@
 .tto blockquote{background:#eef9f7;border-left:3px solid #008872;padding:14px;margin:10px 0}
 @media(max-width:950px){.ttoroom{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:570px){.ttoroom,.ttoteam,.ttostats{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.ttoroom{padding:8px}.ttorow button{font-size:12px;padding:10px}.ttoteam button{overflow-wrap:anywhere}.ttobar span:last-child{font-size:12px}}
+.ttobrief fieldset{min-width:0;border:0;padding:0;margin:12px 0}
+.ttobrief legend{font-weight:700;padding:0}
+.ttobrief input{width:100%;border-radius:10px;padding:10px;border:1px solid #bccfdd;background:white;margin:10px 0}
+.ttoroom .ttoseat{position:relative;display:block;background:linear-gradient(transparent 44%,#35455b 44%);border-radius:45% 45% 12px 12px;height:76px}
+.ttoroom i{z-index:1}
+.ttoroom i::after{content:'';display:block;height:2px;background:#77ebcf;width:12px;margin:6px}
+.tto article>button{font-size:12px;margin-bottom:10px}

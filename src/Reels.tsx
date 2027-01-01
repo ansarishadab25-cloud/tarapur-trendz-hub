@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import './reels.css';
 
 const formats=['Faceless','AI presenter','Photo + voice'];
-const networks=['Instagram Reels','Facebook Reels','YouTube Shorts','WhatsApp Status'];
+export const networks=['Instagram Reels','Facebook Reels','YouTube Shorts','WhatsApp Status'];
 const roles=['Trend Hunter','Reel Creator','Script Writer','Voiceover','Video Editor','Hashtags','Publishing','Analytics'];
 const prompts=[
   'Suggest 3 angles using only supplied trends. Mark unverified ideas as hypotheses.',
@@ -57,7 +57,7 @@ function paint(canvas:HTMLCanvasElement,images:ImageBitmap[],lines:string[],mode
   c.fillStyle='#8efad9';c.fillRect(56,1140,568*t,6);
 }
 
-export function Reels({locked,assign}:{locked:boolean,assign:(text:string)=>void}){
+export function Reels({locked,assign}:{locked:boolean,assign:(text:string,platform:string)=>void}){
   const [mode,setMode]=useState(0),[host,setHost]=useState(0),[platform,network]=useState(0);
   const [role,pick]=useState(1),[lines,edit]=useState(['','','']),[extra,notes]=useState('');
   const [images,setImages]=useState<ImageBitmap[]>([]),[audio,voice]=useState<File>();
@@ -132,7 +132,7 @@ export function Reels({locked,assign}:{locked:boolean,assign:(text:string)=>void
     finally{clearInterval(timer);stream?.getTracks().forEach(t=>t.stop());await ctx?.close();stop.current=null;wait(false)}
   }
   const name=formats[mode]+(mode===1?' · '+(host?'Kabir':'Mira'):'');
-  const brief=[roles[role]+' / '+networks[platform]+' / '+name,prompts[role],...lines,extra].join('\n');
+  const brief=[roles[role]+' / '+name,prompts[role],...lines,extra].join('\n');
   return <details className="reels"><summary>Marketing Department · Reel Studio</summary>
     <div className="reelgrid">
     <fieldset disabled={disabled}>
@@ -142,7 +142,7 @@ export function Reels({locked,assign}:{locked:boolean,assign:(text:string)=>void
     {['Product or opening hook','Verified feature','Call to action'].map((s,i)=><label key={s}>{s}<input maxLength={42} value={lines[i]} onChange={e=>edit(lines.map((v,j)=>j===i?e.target.value:v))}/></label>)}
     <label>Marketing assignment<select value={role} onChange={e=>pick(+e.target.value)}>{roles.map((n,i)=><option key={n} value={i}>{n}</option>)}</select></label>
     <textarea aria-label="Campaign notes" placeholder="Optional · audience, verified trends or performance numbers" maxLength={850} value={extra} onChange={e=>notes(e.target.value)}/>
-    <button className="ttogo" disabled={!lines[0].trim()} onClick={()=>assign(brief)}>Assign to Marketing</button>
+    <button className="ttogo" disabled={!lines[0].trim()} onClick={()=>assign(brief,networks[platform])}>Assign to Marketing</button>
     <small>Open the task below to request an AI draft or write it manually. Only the brief is saved.</small>
     </fieldset>
     <div>
