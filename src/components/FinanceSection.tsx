@@ -1,6 +1,8 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import {
   AlertCircle,
+  ArrowLeft,
+  ChevronRight,
   Banknote,
   Building2,
   CheckCircle2,
@@ -31,7 +33,7 @@ interface FinanceSectionProps {
 
 export function FinanceSection({ lang, partnerLinks, settings }: FinanceSectionProps) {
   const copy = tr(lang);
-  const [selectedCategory, setSelectedCategory] = useState<'all' | PartnerCategory>('all');
+  const [selectedCategory, setSelectedCategory] = useState<PartnerCategory | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeDoc, setActiveDoc] = useState<PartnerLink | null>(null);
   const [inquiryOpen, setInquiryOpen] = useState(false);
@@ -57,31 +59,36 @@ export function FinanceSection({ lang, partnerLinks, settings }: FinanceSectionP
     [partnerLinks]
   );
 
-  // Live category count badges
-  const categoryCounts = useMemo(() => {
-    const counts: Record<string, number> = { all: activeLinks.length };
-    for (const item of activeLinks) {
-      counts[item.category] = (counts[item.category] || 0) + 1;
-    }
-    return counts;
-  }, [activeLinks]);
+  const query = searchQuery.trim().toLowerCase();
+  const showDirectory = !selectedCategory && !query;
+  const hindi = lang === 'hi';
+  const categories = useMemo(() => FINANCIAL_CATEGORIES.flatMap(({ id, labelHi, labelEn }) => {
+    if (id === 'all') return [];
+    const links = activeLinks.filter((item) => item.category === id);
+    if (!links.length && id !== 'insurance' && id !== 'csc') return [];
+    return [{ id, labelHi, labelEn, links }];
+  }), [activeLinks]);
 
-  const filteredLinks = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return activeLinks.filter((item) => {
-      const catOk = selectedCategory === 'all' || item.category === selectedCategory;
-      if (!catOk) return false;
-      if (!q) return true;
-      return (
-        item.titleEn.toLowerCase().includes(q) ||
-        item.titleHi.toLowerCase().includes(q) ||
-        item.providerName.toLowerCase().includes(q) ||
-        item.badgeEn.toLowerCase().includes(q) ||
-        item.highlightEn.toLowerCase().includes(q) ||
-        item.category.replace('_', ' ').includes(q)
-      );
+  const groups = showDirectory ? [] : categories.flatMap((category) => {
+    if (selectedCategory && category.id !== selectedCategory) return [];
+    if (!query) return [category];
+    const links = category.links.filter((item) =>
+      [item.titleEn, item.titleHi, item.providerName, item.badgeEn, item.badgeHi,
+        item.highlightEn, item.highlightHi, category.labelEn, category.labelHi,
+        category.id.replace('_', ' ')].some((field) => field?.toLowerCase().includes(query))
+    );
+    return links.length ? [{ ...category, links }] : [];
+  });
+
+  const changeCategory = (next: PartnerCategory | null) => {
+    setSearchQuery('');
+    setSelectedCategory(next);
+    requestAnimationFrame(() => {
+      const heading = document.getElementById('finance-heading');
+      heading?.focus({ preventScroll: true });
+      heading?.scrollIntoView({ block: 'start' });
     });
-  }, [activeLinks, selectedCategory, searchQuery]);
+  };
 
   const handleLeadSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -159,17 +166,97 @@ export function FinanceSection({ lang, partnerLinks, settings }: FinanceSectionP
     return 'bg-trust-900 text-white';
   };
 
+  const renderService = (svc: PartnerLink) => {
+    const title = lang === 'hi' ? svc.titleHi : svc.titleEn;
+    const desc = lang === 'hi' ? svc.descriptionHi : svc.descriptionEn;
+    const badge = lang === 'hi' ? svc.badgeHi : svc.badgeEn;
+    const highlight = lang === 'hi' ? svc.highlightHi : svc.highlightEn;
+    const hasReferralUrl = Boolean(svc.url && /^https:\/\/.+/.test(svc.url.trim()));
+    const applyHref = hasReferralUrl
+      ? svc.url.trim()
+      : buildServiceInquiryWaUrl(
+          settings.whatsappNumber,
+          settings.brandName,
+          svc.titleEn,
+          svc.category
+        );
+
+    return (
+      <article
+        key={svc.id}
+        className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-xs transition hover:border-seva-500 hover:shadow-md"
+      >
+        <div>
+          <div className="flex items-start justify-between gap-2">
+            <span
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${getIconTone(
+                svc.category
+              )}`}
+            >
+              {getIcon(svc.category)}
+            </span>
+            <div className="flex flex-wrap justify-end gap-1">
+              {badge && (
+                <span className="rounded-full border border-emerald-200 bg-seva-50 px-2.5 py-0.5 text-[11px] font-bold text-seva-700">
+                  {badge}
+                </span>
+              )}
+            </div>
+          </div>
+
+          <h4 className="mt-3 text-base font-extrabold text-slate-900 leading-snug">{title}</h4>
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]">
+            <span className="font-semibold text-trust-700">{svc.providerName}</span>
+            {highlight && (
+              <span className="font-bold text-slate-500">• {highlight}</span>
+            )}
+          </div>
+          <p className="mt-1.5 line-clamp-2 text-xs text-slate-600 leading-relaxed">{desc}</p>
+        </div>
+
+        <div className="mt-4 flex gap-2">
+          <a
+            href={applyHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-extrabold text-white transition ${
+              hasReferralUrl
+                ? 'bg-trust-700 hover:bg-trust-800'
+                : 'bg-seva-600 hover:bg-seva-700'
+            }`}
+          >
+            {hasReferralUrl ? (
+              <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            ) : (
+              <MessageCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            )}
+            <span>{lang === 'hi' ? 'आवेदन करें' : 'Apply Now'}</span>
+          </a>
+          <button
+            type="button"
+            onClick={() => setActiveDoc(svc)}
+            className="flex min-h-[42px] items-center justify-center gap-1 rounded-xl border border-slate-300 bg-slate-50 px-3 text-xs font-bold text-slate-700 hover:bg-trust-50 cursor-pointer"
+            aria-label={`Required documents for ${title}`}
+          >
+            <FileCheck2 className="h-3.5 w-3.5 text-trust-700" aria-hidden="true" />
+            <span>Docs</span>
+          </button>
+        </div>
+      </article>
+    );
+  };
+
   return (
     <section id="finance" aria-labelledby="finance-heading" className="scroll-mt-24 py-10 sm:py-12">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 space-y-8">
         {/* Heading + Search Bar */}
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-seva-50 px-3 py-1 text-xs font-bold text-seva-700">
-              <Banknote className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>68+ Financial Products • Insurance • RTPS Bihar CSC</span>
+            <span className="mb-2 inline-flex items-center gap-2 rounded-full bg-seva-50 px-3 py-1 text-xs font-bold text-seva-700">
+              <Banknote className="h-4 w-4" aria-hidden="true" />
+              {activeLinks.length} {hindi ? 'सेवाएँ' : 'services'}
             </span>
-            <h2 id="finance-heading" className="mt-2 text-2xl font-extrabold text-trust-950 sm:text-3xl">
+            <h2 id="finance-heading" tabIndex={-1} className="scroll-mt-24 text-2xl font-extrabold text-trust-950 sm:text-3xl">
               {copy.financeTitle}
             </h2>
             <p className="mt-1.5 max-w-2xl text-sm text-slate-600 sm:text-base">{copy.financeSub}</p>
@@ -185,20 +272,18 @@ export function FinanceSection({ lang, partnerLinks, settings }: FinanceSectionP
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              aria-label="Search financial products and CSC services"
-              placeholder={
-                lang === 'hi'
-                  ? 'खोजें: IDFC, Kotak, KreditBee, FD, PAN...'
-                  : 'Search: IDFC, Kotak, KreditBee, FD, PAN...'
-              }
-              className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white pl-10 pr-9 text-sm font-medium text-slate-900 shadow-xs"
+              aria-label={hindi ? 'सेवाएँ खोजें' : 'Search services'}
+              placeholder={selectedCategory
+                ? (hindi ? 'इस श्रेणी में खोजें' : 'Search this category')
+                : (hindi ? 'सेवा या प्रदाता खोजें' : 'Search services or providers')}
+              className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white pl-10 pr-11 text-base font-medium text-slate-900 shadow-xs"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                aria-label="Clear search"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                aria-label={hindi ? 'खोज हटाएँ' : 'Clear search'}
+                className="absolute right-0 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -206,177 +291,82 @@ export function FinanceSection({ lang, partnerLinks, settings }: FinanceSectionP
           </div>
         </div>
 
-        {/* Category Filter Tabs with Count Badges */}
-        <div
-          role="tablist"
-          aria-label="Financial product categories"
-          className="flex gap-2 overflow-x-auto pb-2"
-        >
-          {FINANCIAL_CATEGORIES.map((cat) => {
-            const count = categoryCounts[cat.id] || 0;
-            const active = selectedCategory === cat.id;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setSelectedCategory(cat.id)}
-                className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border px-3.5 text-xs font-bold transition sm:text-sm cursor-pointer ${
-                  active
-                    ? 'border-seva-600 bg-seva-600 text-white shadow-sm'
-                    : 'border-slate-300 bg-white text-slate-700 hover:border-trust-600 hover:bg-trust-50'
-                }`}
-              >
-                <span>{lang === 'hi' ? cat.labelHi : cat.labelEn}</span>
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
-                    active ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-700'
-                  }`}
+        {showDirectory ? (
+          <div>
+            <h3 className="mb-4 font-bold text-slate-700">
+              {hindi ? 'श्रेणी चुनें' : lang === 'hinglish' ? 'Category chunein' : 'Choose a category'}
+            </h3>
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
+              {categories.map(({ id, labelHi, labelEn, links }) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => changeCategory(id)}
+                  className="group flex min-w-0 cursor-pointer flex-col items-start gap-3 rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-xs transition hover:border-seva-600 hover:shadow-md sm:p-5"
                 >
-                  {count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Active Results Counter */}
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-600">
-          <span>
-            Showing <strong className="text-trust-950">{filteredLinks.length}</strong> of{' '}
-            <strong className="text-trust-950">{activeLinks.length}</strong> verified services
-          </span>
-          {(selectedCategory !== 'all' || searchQuery) && (
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedCategory('all');
-                setSearchQuery('');
-              }}
-              className="font-bold text-trust-700 hover:underline cursor-pointer"
-            >
-              Reset filters
-            </button>
-          )}
-        </div>
-
-        {/* Product Grid */}
-        {filteredLinks.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
-            <p className="text-sm font-bold text-slate-700">No financial products match “{searchQuery}”.</p>
-            <button
-              type="button"
-              onClick={() => {
-                setSearchQuery('');
-                setSelectedCategory('all');
-              }}
-              className="mt-3 min-h-[42px] rounded-xl bg-trust-700 px-5 text-xs font-bold text-white cursor-pointer"
-            >
-              View All {activeLinks.length} Services
-            </button>
+                  <span className="flex w-full items-center justify-between">
+                    <span className={`grid h-10 w-10 place-items-center rounded-xl ${getIconTone(id)}`}>
+                      {getIcon(id)}
+                    </span>
+                    <ChevronRight className="h-5 w-5 text-slate-400 group-hover:text-seva-700" aria-hidden="true" />
+                  </span>
+                  <span className="flex w-full flex-wrap items-center justify-between gap-1 text-sm font-extrabold text-trust-950 sm:text-base">
+                    <span>{hindi ? labelHi : labelEn}</span>
+                    {links.length > 0 && (
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-600">{links.length}</span>
+                    )}
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredLinks.map((svc) => {
-              const title = lang === 'hi' ? svc.titleHi : svc.titleEn;
-              const desc = lang === 'hi' ? svc.descriptionHi : svc.descriptionEn;
-              const badge = lang === 'hi' ? svc.badgeHi : svc.badgeEn;
-              const highlight = lang === 'hi' ? svc.highlightHi : svc.highlightEn;
-              const hasReferralUrl = Boolean(svc.url && /^https:\/\/.+/.test(svc.url.trim()));
-              const applyHref = hasReferralUrl
-                ? svc.url.trim()
-                : buildServiceInquiryWaUrl(
-                    settings.whatsappNumber,
-                    settings.brandName,
-                    svc.titleEn,
-                    svc.category
-                  );
-
-              return (
-                <article
-                  key={svc.id}
-                  className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-xs transition hover:border-seva-500 hover:shadow-md"
-                >
-                  <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <span
-                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${getIconTone(
-                          svc.category
-                        )}`}
-                      >
-                        {getIcon(svc.category)}
-                      </span>
-                      <div className="flex flex-wrap justify-end gap-1">
-                        {badge && (
-                          <span className="rounded-full border border-emerald-200 bg-seva-50 px-2.5 py-0.5 text-[11px] font-bold text-seva-700">
-                            {badge}
-                          </span>
-                        )}
+          <div className="space-y-5">
+            <button
+              type="button"
+              onClick={() => changeCategory(null)}
+              className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-2 text-sm font-bold text-trust-900 hover:bg-trust-50"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              {hindi ? 'सभी श्रेणियाँ' : lang === 'hinglish' ? 'Sabhi categories' : 'All categories'}
+            </button>
+            {groups.length === 0 && (
+              <p role="status" className="rounded-2xl border border-dashed border-slate-300 bg-white px-4 py-10 text-center text-sm font-bold text-slate-700 [overflow-wrap:anywhere]">
+                {hindi ? `“${searchQuery}” से जुड़ी कोई सेवा नहीं मिली।` : `No services match “${searchQuery}”.`}
+              </p>
+            )}
+            {groups.map(({ id, labelHi, labelEn, links }) => (
+              <section key={id} aria-labelledby={`finance-${id}`} className="space-y-4">
+                <h3 id={`finance-${id}`} className="flex items-center gap-2 text-xl font-extrabold text-trust-950">
+                  {getIcon(id)}
+                  {hindi ? labelHi : labelEn}
+                  {links.length > 0 && <span className="text-sm text-slate-600">({links.length})</span>}
+                </h3>
+                {links.length > 0 && (
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {links.map(renderService)}
+                  </div>
+                )}
+                {!query && id === 'csc' && (
+                  <div className="grid gap-4 md:grid-cols-3">
+                    {EXTRA_CSC_INFO.map((item) => (
+                      <div key={item.titleEn} className="rounded-2xl border border-blue-100 bg-trust-50/70 p-4">
+                        <p className="text-sm font-extrabold text-trust-900">
+                          {lang === 'hi' ? item.titleHi : item.titleEn}
+                        </p>
+                        <p className="mt-1 text-xs font-semibold text-seva-700">
+                          {item.time} • {item.fee}
+                        </p>
+                        <p className="mt-2 text-xs text-slate-600">Docs: {item.docs.join(', ')}</p>
                       </div>
-                    </div>
-
-                    <h3 className="mt-3 text-base font-extrabold text-slate-900 leading-snug">{title}</h3>
-                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]">
-                      <span className="font-semibold text-trust-700">{svc.providerName}</span>
-                      {highlight && (
-                        <span className="font-bold text-slate-500">• {highlight}</span>
-                      )}
-                    </div>
-                    <p className="mt-1.5 line-clamp-2 text-xs text-slate-600 leading-relaxed">{desc}</p>
+                    ))}
                   </div>
-
-                  <div className="mt-4 flex gap-2">
-                    <a
-                      href={applyHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-extrabold text-white transition ${
-                        hasReferralUrl
-                          ? 'bg-trust-700 hover:bg-trust-800'
-                          : 'bg-seva-600 hover:bg-seva-700'
-                      }`}
-                    >
-                      {hasReferralUrl ? (
-                        <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      ) : (
-                        <MessageCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      )}
-                      <span>{lang === 'hi' ? 'आवेदन करें' : 'Apply Now'}</span>
-                    </a>
-                    <button
-                      type="button"
-                      onClick={() => setActiveDoc(svc)}
-                      className="flex min-h-[42px] items-center justify-center gap-1 rounded-xl border border-slate-300 bg-slate-50 px-3 text-xs font-bold text-slate-700 hover:bg-trust-50 cursor-pointer"
-                      aria-label={`Required documents for ${title}`}
-                    >
-                      <FileCheck2 className="h-3.5 w-3.5 text-trust-700" aria-hidden="true" />
-                      <span>Docs</span>
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
+                )}
+                {!query && id === 'insurance' && <InsuranceDeskPro lang={lang} settings={settings} />}
+              </section>
+            ))}
           </div>
         )}
-
-        {/* Extra CSC / AEPS Info Strip */}
-        <div className="grid gap-4 md:grid-cols-3">
-          {EXTRA_CSC_INFO.map((item) => (
-            <div key={item.titleEn} className="rounded-2xl border border-blue-100 bg-trust-50/70 p-4">
-              <p className="text-sm font-extrabold text-trust-900">
-                {lang === 'hi' ? item.titleHi : item.titleEn}
-              </p>
-              <p className="mt-1 text-xs font-semibold text-seva-700">
-                {item.time} • {item.fee}
-              </p>
-              <p className="mt-2 text-xs text-slate-600">Docs: {item.docs.join(', ')}</p>
-            </div>
-          ))}
-        </div>
-
-        {/* Enhanced 5-Minute Insurance Desk (TurtlemintPro PoSP Workflow) */}
-        <InsuranceDeskPro lang={lang} settings={settings} />
 
         {/* Unified Order / Service Status Tracker */}
         <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -394,7 +384,7 @@ export function FinanceSection({ lang, partnerLinks, settings }: FinanceSectionP
                 value={trackCode}
                 onChange={(e) => setTrackCode(e.target.value.toUpperCase())}
                 placeholder="TTO- / TTC- / DSH-"
-                className="min-h-[46px] flex-1 rounded-xl border border-slate-300 px-3 font-mono text-sm uppercase"
+                className="min-h-[46px] min-w-0 flex-1 rounded-xl border border-slate-300 px-3 font-mono text-sm uppercase"
               />
               <button
                 disabled={trackBusy}

@@ -1,4 +1,4 @@
-import type { CustomProductTemplate, PartnerLink, Product, SiteSettings } from './types';
+import type { CustomProductTemplate, Product, SiteSettings } from './types';
 
 export const DEFAULT_SETTINGS: SiteSettings = {
   brandName: 'TARAPUR TRENDZ',
