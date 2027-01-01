@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://tarapur-trendz.cloud.run/sitemap.xml

@@ -7,6 +7,8 @@ import { initializeApp, applicationDefault, getApps } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { SEED_FINANCIAL_CATALOG } from './financialSeed.js';
+import { createAssistanceRouter } from './assistanceRoutes.js';
+import { createEcommerceRouter } from './ecommerceRoutes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -28,6 +30,15 @@ const app = express();
 app.disable('x-powered-by');
 // Cloud Run sits behind 1 trusted HTTPS proxy hop so req.ip reflects caller IP
 app.set('trust proxy', 1);
+// Larger JSON limit only for authenticated/validated assistance document uploads (<= 4 files * 600KB base64)
+app.use('/api/assistance', express.json({
+  limit: '4mb',
+  verify: (req, _res, buf) => {
+    if (req.originalUrl && req.originalUrl.includes('/webhooks/razorpay')) {
+      req.rawBody = buf;
+    }
+  },
+}));
 app.use(express.json({ limit: '1mb' }));
 
 app.use((_req, res, next) => {
@@ -105,8 +116,8 @@ const SEED_PRODUCTS = [
       sellingPrice: 699,
       sizes: ['S', 'M', 'L', 'XL', 'XXL'],
       images: ['/images/products/cotton-suit.jpg'],
-      rating: 4.6,
-      reviewCount: 318,
+      rating: 0,
+      reviewCount: 0,
       inStock: true,
       isActive: true,
       badge: 'Bestseller',
@@ -125,8 +136,8 @@ const SEED_PRODUCTS = [
       sellingPrice: 449,
       sizes: ['S', 'M', 'L', 'XL', 'XXL'],
       images: ['/images/products/embroidered-kurti.jpg'],
-      rating: 4.5,
-      reviewCount: 412,
+      rating: 0,
+      reviewCount: 0,
       inStock: true,
       isActive: true,
       badge: 'Trending',
@@ -145,8 +156,8 @@ const SEED_PRODUCTS = [
       sellingPrice: 999,
       sizes: ['M', 'L', 'XL', 'XXL'],
       images: ['/images/products/sharara-set.jpg'],
-      rating: 4.8,
-      reviewCount: 194,
+      rating: 0,
+      reviewCount: 0,
       inStock: true,
       isActive: true,
       badge: 'Wedding Hit',
@@ -165,8 +176,8 @@ const SEED_PRODUCTS = [
       sellingPrice: 649,
       sizes: ['Free Size', 'L', 'XL'],
       images: ['/images/products/winter-cardigan.jpg'],
-      rating: 4.4,
-      reviewCount: 156,
+      rating: 0,
+      reviewCount: 0,
       inStock: true,
       isActive: true,
       badge: 'Winter Special',
@@ -185,8 +196,8 @@ const SEED_PRODUCTS = [
       sellingPrice: 549,
       sizes: ['M', 'L', 'XL', 'XXL'],
       images: ['/images/products/mens-shirt.jpg'],
-      rating: 4.5,
-      reviewCount: 229,
+      rating: 0,
+      reviewCount: 0,
       inStock: true,
       isActive: true,
       badge: 'New Arrival',
@@ -205,8 +216,8 @@ const SEED_PRODUCTS = [
       sellingPrice: 499,
       sizes: ['S', 'M', 'L', 'XL'],
       images: ['/images/products/kids-sweatshirt.jpg'],
-      rating: 4.7,
-      reviewCount: 271,
+      rating: 0,
+      reviewCount: 0,
       inStock: true,
       isActive: true,
       badge: 'Super Soft',
@@ -225,8 +236,8 @@ const SEED_PRODUCTS = [
       sellingPrice: 599,
       sizes: ['Free Size'],
       images: ['/images/products/earbuds.jpg'],
-      rating: 4.3,
-      reviewCount: 512,
+      rating: 0,
+      reviewCount: 0,
       inStock: true,
       isActive: true,
       badge: '70% OFF',
@@ -245,8 +256,8 @@ const SEED_PRODUCTS = [
       sellingPrice: 679,
       sizes: ['Free Size'],
       images: ['/images/products/kitchen-organizer.jpg'],
-      rating: 4.6,
-      reviewCount: 184,
+      rating: 0,
+      reviewCount: 0,
       inStock: true,
       isActive: true,
       badge: 'Home Pick',
@@ -444,9 +455,10 @@ function isValidDocId(id) {
 }
 
 function isValidHttpsUrl(url) {
-  if (!url) return true;
+  if (!url || typeof url !== 'string' || !url.trim()) return false;
   try {
-    return new URL(url).protocol === 'https:';
+    const u = new URL(url.trim());
+    return u.protocol === 'https:' && Boolean(u.hostname);
   } catch {
     return false;
   }
@@ -522,9 +534,12 @@ async function requireAdmin(req, res, next) {
 
   let decoded;
   try {
-    decoded = await adminAuth.verifyIdToken(idToken, true);
+    // Cryptographically verifies RS256 signature, issuer, audience & expiry using Google public keys.
+    // checkRevoked=false avoids Identity Toolkit accounts:lookup IAM errors on Cloud Run Starter Tier;
+    // admin revocation is still enforced via the Firestore admins/{uid}.role check below.
+    decoded = await adminAuth.verifyIdToken(idToken, false);
   } catch (err) {
-    console.error('Token verify error:', err?.message || err);
+    console.error('Token verify error:', err?.code || 'unknown', err?.message || err);
     return res.status(401).json({ error: 'Invalid or expired session. Please sign in again.' });
   }
 
@@ -579,9 +594,14 @@ app.get('/api/public/settings', async (_req, res) => {
 app.get('/api/public/products', async (_req, res) => {
   try {
     await ensureSeedData();
-    const snap = await db.collection('products').where('isActive', '==', true).get();
+    const [snap, settingsSnap] = await Promise.all([
+      db.collection('products').where('isActive', '==', true).get(),
+      db.collection('ecommerce_settings').doc('default').get(),
+    ]);
+    const hideOutOfStock = settingsSnap.exists && settingsSnap.data()?.hideOutOfStock === true;
     const items = snap.docs
       .map((d) => ({ id: d.id, ...d.data() }))
+      .filter((p) => !hideOutOfStock || p.inStock !== false)
       .sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
     res.json(items.length ? items : SEED_PRODUCTS.map((s) => ({ id: s.id, ...s.publicData })));
   } catch (err) {
@@ -639,6 +659,9 @@ app.post('/api/orders', async (req, res) => {
     }
     const prod = prodSnap.data();
     if (!prod.inStock) return res.status(409).json({ error: 'This product is currently out of stock.' });
+    if (prod.businessModel === 'affiliate') {
+      return res.status(400).json({ error: 'This is an affiliate product. Please order via the official affiliate link.' });
+    }
     const allowedSizes = Array.isArray(prod.sizes) && prod.sizes.length ? prod.sizes : ['Free Size'];
     const resolvedSize = size ? (allowedSizes.includes(size) ? size : null) : allowedSizes[0];
     if (!resolvedSize) return res.status(400).json({ error: 'Selected size is not available for this product.' });
@@ -891,7 +914,19 @@ app.get('/api/track', async (req, res) => {
       return res.status(404).json({ error: 'No service request found with this Reference ID.' });
     }
 
-    return res.status(400).json({ error: 'Invalid code format. Use TTO-XXXXXX, TTC-XXXXXX, or DSH-XXXXXXXX.' });
+    if (/^TPS-\d{4}-\d{4,6}$/.test(raw)) {
+      const aSnap = await db.collection('assistance_requests').where('requestId', '==', raw).limit(1).get();
+      if (!aSnap.empty) {
+        const d = aSnap.docs[0].data();
+        const deptNote = d.officialStatusNote
+          ? 'विभागीय अपडेट दर्ज है — विवरण हेतु ग्राहक डैशबोर्ड में लॉगिन करें।'
+          : '';
+        return res.json({ type: 'assistance', refCode: d.requestId, title: d.serviceTitleHi || d.serviceTitleEn, status: d.status, officialStatusNote: deptNote, updatedAt: d.updatedAt });
+      }
+      return res.status(404).json({ error: 'No public assistance request found with this ID.' });
+    }
+
+    return res.status(400).json({ error: 'Invalid code format. Use TPS-2027-0001, TTO-XXXXXX, TTC-XXXXXX, or DSH-XXXXXXXX.' });
   } catch (err) {
     console.error('GET /api/track error:', err?.message || err);
     return res.status(500).json({ error: 'Unable to check status right now.' });
@@ -919,18 +954,29 @@ app.get('/api/admin/products', requireAdmin, async (_req, res) => {
     const items = pSnap.docs
       .map((d) => {
         const pub = d.data();
-        const cost = costMap.get(d.id) || { supplierSource: 'Meesho', supplierCode: '', baseCost: 0, shippingCost: 0 };
+        const cost = costMap.get(d.id) || { supplierSource: 'Meesho', supplierCode: '', baseCost: 0, shippingCost: 0, commissionPercent: 0 };
         const sellingPrice = Number(pub.sellingPrice) || 0;
         const baseCost = Number(cost.baseCost) || 0;
         const shippingCost = Number(cost.shippingCost) || 0;
+        const commissionPercent = Number(cost.commissionPercent) || 0;
+        const businessModel = ['affiliate', 'dropshipping', 'reselling'].includes(pub.businessModel) ? pub.businessModel : 'reselling';
+        const netProfit = businessModel === 'affiliate'
+          ? Math.round((sellingPrice * commissionPercent) / 100)
+          : sellingPrice - baseCost - shippingCost;
+        const profitMarginPercent = sellingPrice > 0 ? Math.round((netProfit / sellingPrice) * 1000) / 10 : 0;
         return {
           id: d.id,
           ...pub,
+          businessModel,
+          affiliateUrl: pub.affiliateUrl || '',
+          affiliatePlatform: pub.affiliatePlatform || '',
           supplierSource: cost.supplierSource || 'Meesho',
           supplierCode: cost.supplierCode || '',
           baseCost,
           shippingCost,
-          netProfit: sellingPrice - baseCost - shippingCost,
+          commissionPercent,
+          netProfit,
+          profitMarginPercent,
         };
       })
       .sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
@@ -942,30 +988,134 @@ app.get('/api/admin/products', requireAdmin, async (_req, res) => {
 });
 
 const ALLOWED_PROD_CATS = new Set(['women', 'men', 'kids', 'home_gadgets']);
+const ALLOWED_BUSINESS_MODELS = new Set(['affiliate', 'dropshipping', 'reselling']);
+const ALLOWED_SUPPLIERS = new Set(['Amazon', 'Flipkart', 'Meesho', 'Shopsy', 'Qikink', 'Wholesale Supplier', 'Local Stock']);
+
+function detectPlatformFromUrl(rawUrl) {
+  try {
+    const u = new URL(rawUrl);
+    if (u.protocol !== 'https:') return { error: 'Only HTTPS product URLs are supported.' };
+    const host = u.hostname.toLowerCase();
+    let platform = '';
+    if (
+      host === 'amazon.in' ||
+      host.endsWith('.amazon.in') ||
+      host === 'amazon.com' ||
+      host.endsWith('.amazon.com') ||
+      host === 'amzn.to' ||
+      host === 'amzn.in'
+    ) {
+      platform = 'Amazon';
+    } else if (host === 'flipkart.com' || host.endsWith('.flipkart.com') || host === 'fkrt.it') {
+      platform = 'Flipkart';
+    } else if (host === 'meesho.com' || host.endsWith('.meesho.com')) {
+      platform = 'Meesho';
+    } else if (host === 'shopsy.in' || host.endsWith('.shopsy.in')) {
+      platform = 'Shopsy';
+    } else {
+      return { error: 'Supported platforms: Amazon, Flipkart, Meesho, Shopsy.' };
+    }
+
+    // Extract product code / ASIN / slug from URL path cleanly (no unauthorized scraping!)
+    let productCode = '';
+    let suggestedTitle = '';
+    const pathParts = u.pathname.split('/').filter(Boolean);
+    if (platform === 'Amazon') {
+      const m = u.pathname.match(/\/(?:dp|gp\/product)\/([A-Z0-9]{10})/i);
+      if (m) productCode = m[1].toUpperCase();
+      const slug = pathParts[0] && !['dp', 'gp', 'product'].includes(pathParts[0].toLowerCase()) ? pathParts[0] : '';
+      if (slug) suggestedTitle = slug.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
+    } else if (platform === 'Flipkart') {
+      productCode = u.searchParams.get('pid') || '';
+      const slug = pathParts[0] && pathParts[0] !== 'p' ? pathParts[0] : '';
+      if (slug) suggestedTitle = slug.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
+    } else if (platform === 'Meesho' || platform === 'Shopsy') {
+      const pIdx = pathParts.findIndex((p) => p.toLowerCase() === 'p');
+      if (pIdx >= 0 && pathParts[pIdx + 1]) productCode = pathParts[pIdx + 1];
+      const slug = pIdx > 0 ? pathParts[pIdx - 1] : (pathParts[0] || '');
+      if (slug && slug.toLowerCase() !== 'p') suggestedTitle = slug.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+
+    if (suggestedTitle) {
+      suggestedTitle = suggestedTitle
+        .split(' ')
+        .slice(0, 10)
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+        .join(' ');
+    }
+
+    return {
+      ok: true,
+      platform,
+      productCode: sanitizeText(productCode, 100),
+      suggestedTitle: sanitizeText(suggestedTitle, 120),
+      cleanUrl: sanitizeText(u.toString(), 400),
+      apiConfigured: false,
+      mode: 'url_parsed_only',
+      message: `${platform} URL parsed safely (no unauthorized scraping). Authorized ${platform} API credentials are not configured, so please verify Title, Price & Image before saving.`,
+    };
+  } catch {
+    return { error: 'Enter a valid HTTPS product URL.' };
+  }
+}
+
+// Authorized URL import helper (no unauthorized scraping or third-party bypass)
+app.post('/api/admin/import-url', requireAdmin, (req, res) => {
+  const rawUrl = sanitizeText(req.body?.url, 500);
+  if (!rawUrl) return res.status(400).json({ error: 'Product URL is required.' });
+  const parsed = detectPlatformFromUrl(rawUrl);
+  if (parsed.error) return res.status(400).json({ error: parsed.error });
+  return res.json(parsed);
+});
+
 function validateProductPayload(b) {
   const title = sanitizeText(b.title, 140);
   const category = ALLOWED_PROD_CATS.has(b.category) ? b.category : null;
+  const businessModel = ALLOWED_BUSINESS_MODELS.has(b.businessModel) ? b.businessModel : 'reselling';
   const mrp = Number(b.mrp);
   const sellingPrice = Number(b.sellingPrice);
-  const baseCost = Number(b.baseCost);
-  const shippingCost = Number(b.shippingCost);
+  const baseCost = Number(b.baseCost ?? 0);
+  const shippingCost = Number(b.shippingCost ?? 0);
+  const commissionPercent = Number(b.commissionPercent ?? 0);
   if (!title || !category) return { error: 'Title and valid category are required.' };
   if (!Number.isFinite(mrp) || mrp <= 0 || !Number.isFinite(sellingPrice) || sellingPrice <= 0) {
     return { error: 'MRP and Selling Price must be positive numbers.' };
   }
   if (!Number.isFinite(baseCost) || baseCost < 0 || !Number.isFinite(shippingCost) || shippingCost < 0) {
-    return { error: 'Base Cost and Shipping Cost must be non-negative numbers.' };
+    return { error: 'Purchase Cost and Shipping Cost must be non-negative numbers.' };
+  }
+  if (!Number.isFinite(commissionPercent) || commissionPercent < 0 || commissionPercent > 100) {
+    return { error: 'Commission % must be between 0 and 100.' };
   }
   if (typeof b.inStock !== 'boolean' || typeof b.isActive !== 'boolean') {
     return { error: 'Stock and active flags must be boolean.' };
   }
-  const sizes = sanitizeArray(b.sizes, 10, 24);
-  const images = sanitizeArray(b.images, 6, 400).filter(
+  let affiliateUrl = '';
+  let affiliatePlatform = '';
+  if (businessModel === 'affiliate') {
+    const rawAff = sanitizeText(b.affiliateUrl, 500);
+    if (!isValidHttpsUrl(rawAff)) {
+      return { error: 'Affiliate products require a valid HTTPS affiliate URL.' };
+    }
+    affiliateUrl = rawAff;
+    const detected = detectPlatformFromUrl(rawAff);
+    affiliatePlatform = detected.ok ? detected.platform : sanitizeText(b.supplierSource || 'Partner', 40);
+  }
+  const sizes = sanitizeArray(b.sizes, 12, 24);
+  const colors = sanitizeArray(b.colors, 12, 32);
+  const images = sanitizeArray(b.images, 8, 400).filter(
     (u) => (u.startsWith('/') && !u.startsWith('//')) || isValidHttpsUrl(u)
   );
   if (!images.length) return { error: 'At least one valid image path or HTTPS URL is required.' };
 
-  const reviewCount = typeof b.reviewCount === 'number' && Number.isInteger(b.reviewCount) ? Math.max(0, Math.min(100000, b.reviewCount)) : 12;
+  const stockQty = b.stockQty !== undefined && b.stockQty !== '' && Number.isFinite(Number(b.stockQty))
+    ? Math.max(0, Math.min(1000000, Math.round(Number(b.stockQty))))
+    : (b.inStock ? 10 : 0);
+  const inStock = stockQty === 0 ? false : b.inStock;
+
+  const rawSupplier = sanitizeText(b.supplierSource || 'Meesho', 80);
+  const supplierSource = ALLOWED_SUPPLIERS.has(rawSupplier) ? rawSupplier : rawSupplier;
+  const reviewCount = typeof b.reviewCount === 'number' && Number.isInteger(b.reviewCount) ? Math.max(0, Math.min(100000, b.reviewCount)) : 0;
   const sortOrder = typeof b.sortOrder === 'number' && Number.isInteger(b.sortOrder) ? Math.max(0, Math.min(999, b.sortOrder)) : 10;
 
   const now = new Date().toISOString();
@@ -974,13 +1124,18 @@ function validateProductPayload(b) {
       title,
       titleHi: sanitizeText(b.titleHi || title, 140),
       category,
+      businessModel,
+      affiliateUrl,
+      affiliatePlatform,
       mrp: Math.round(mrp),
       sellingPrice: Math.round(sellingPrice),
       sizes: sizes.length ? sizes : ['Free Size'],
+      colors,
       images,
-      rating: typeof b.rating === 'number' && Number.isFinite(b.rating) ? Math.max(1, Math.min(5, b.rating)) : 4.5,
+      stockQty,
+      rating: typeof b.rating === 'number' && Number.isFinite(b.rating) ? Math.max(1, Math.min(5, b.rating)) : (reviewCount === 0 ? 0 : 4.5),
       reviewCount,
-      inStock: b.inStock,
+      inStock,
       isActive: b.isActive,
       badge: sanitizeText(b.badge, 40),
       description: sanitizeText(b.description, 500),
@@ -988,10 +1143,11 @@ function validateProductPayload(b) {
       updatedAt: now,
     },
     costData: {
-      supplierSource: sanitizeText(b.supplierSource || 'Meesho', 80),
-      supplierCode: sanitizeText(b.supplierCode, 260),
+      supplierSource,
+      supplierCode: sanitizeText(b.supplierCode, 400),
       baseCost: Math.round(baseCost),
       shippingCost: Math.round(shippingCost),
+      commissionPercent: Math.round(commissionPercent * 10) / 10,
       updatedAt: now,
     },
   };
@@ -1136,7 +1292,7 @@ app.put('/api/admin/links/:id', requireAdmin, async (req, res) => {
   if (!isValidDocId(id)) return res.status(400).json({ error: 'Invalid link ID.' });
   const b = req.body || {};
   const url = sanitizeText(b.url || '', 500);
-  if (!isValidHttpsUrl(url)) return res.status(400).json({ error: 'URL must start with https:// or be blank.' });
+  if (url && !isValidHttpsUrl(url)) return res.status(400).json({ error: 'URL must start with https:// or be blank.' });
   if (!ALLOWED_LINK_CATS.has(b.category)) return res.status(400).json({ error: 'Invalid category.' });
   if (typeof b.isActive !== 'boolean') return res.status(400).json({ error: 'isActive must be boolean.' });
   const sortOrder = typeof b.sortOrder === 'number' && Number.isInteger(b.sortOrder) ? Math.max(0, Math.min(999, b.sortOrder)) : 10;
@@ -1224,9 +1380,34 @@ app.delete('/api/admin/leads/:id', requireAdmin, async (req, res) => {
   }
 });
 
+// Mount Jan Samasya Samadhan evam Field Sahayata Seva API router
+const assistanceModule = createAssistanceRouter({
+  db,
+  adminAuth,
+  adminEmail: ADMIN_EMAIL,
+  requireAdmin,
+});
+app.use('/api/assistance', assistanceModule.router);
+
+// Mount strictly admin-only E-Commerce system router (categories, suppliers, inventory, customers, profit margins, authorized API status)
+const ecommerceModule = createEcommerceRouter({ db, requireAdmin });
+app.use('/api/ecommerce', ecommerceModule.router);
+
 // Serve built SPA
 const distDir = path.join(__dirname, 'dist');
-app.use(express.static(distDir, { maxAge: '1h', index: false }));
+app.use(express.static(distDir, {
+  maxAge: '1h',
+  index: false,
+  setHeaders: (res, filePath) => {
+    if (filePath.endsWith('sw.js')) {
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.setHeader('Service-Worker-Allowed', '/');
+    } else if (filePath.endsWith('.webmanifest')) {
+      res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-cache');
+    }
+  }
+}));
 
 app.get('/{*splat}', (_req, res) => {
   const indexPath = path.join(distDir, 'index.html');
@@ -1242,4 +1423,5 @@ const host = process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1';
 app.listen(port, host, () => {
   console.log(`TARAPUR TRENDZ listening on http://localhost:${port}`);
   ensureSeedData();
+  assistanceModule.ensureAssistanceSeedData();
 });

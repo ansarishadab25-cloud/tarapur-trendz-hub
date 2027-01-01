@@ -177,6 +177,21 @@
     "/custom_orders/{orderId}": { "schema": "CustomOrder", "description": "Custom print/bulk jersey orders with uploaded photo data URL." },
     "/partner_links/{linkId}": { "schema": "PartnerLink", "description": "Public banking, loan, insurance & CSC referral links." },
     "/leads/{leadId}": { "schema": "Lead", "description": "Finance, Insurance & CSC leads with commission tracking." },
-    "/admins/{uid}": { "schema": "AdminUser", "description": "Authorized owner directory." }
+    "/admins/{uid}": { "schema": "AdminUser", "description": "Authorized owner directory." },
+    "/assistance_config/{docId}": { "description": "Server-managed public Jan Sahayata configuration & editable disclaimer/UPI VPA ('default')." },
+    "/assistance_pricing/{planId}": { "description": "Server-managed editable private service pricing tiers & custom packages." },
+    "/assistance_services/{serviceId}": { "description": "Server-managed 65 Jan Sahayata service catalog entries across 7 office categories." },
+    "/assistance_counters/{counterId}": { "description": "Admin-SDK-only transactional counters for TPS-YYYY-XXXX, INV-YYYY-XXXX, REF-YYYY-XXXX." },
+    "/assistance_requests/{requestDocId}": { "description": "Private customer assistance requests (PII, consent, timeline, quotation, assignment). Accessed exclusively via RBAC server routes." },
+    "/assistance_documents/{docId}": { "description": "Private authenticated PDF/JPG/PNG uploads (magic-byte verified, no public URLs, RBAC download via /api/assistance/documents/:docId)." },
+    "/assistance_staff/{staffId}": { "description": "Admin-managed field agent & staff roster for role-based access." },
+    "/assistance_visit_reports/{reportId}": { "description": "Field agent visit reports, document collection confirmations & follow-up notes." },
+    "/assistance_payments/{paymentId}": { "description": "Verified Razorpay, UPI, cash & refund ledger entries with invoice numbers." },
+    "/assistance_expenses/{expenseId}": { "description": "Office & field agent travel expenses for monthly profit reports." },
+    "/assistance_reviews/{reviewId}": { "description": "Genuine customer feedback queued as isApproved=false until admin verification." },
+    "/assistance_deletion_requests/{reqId}": { "description": "Customer privacy & data deletion request queue." },
+    "/assistance_notifications/{notifId}": { "description": "Audit log of WhatsApp Business / SMS notification dispatch status (never simulated)." },
+    "/assistance_razorpay_orders/{orderId}": { "description": "Server-only persisted Razorpay order bindings (requestDocId, ownerUid, amountPaise) preventing client amount tampering." },
+    "/assistance_razorpay_payments/{paymentId}": { "description": "Server-only Razorpay payment idempotency ledger preventing signature replay." }
   }
 }

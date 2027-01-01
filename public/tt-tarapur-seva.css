@@ -1,0 +1,365 @@
+/* Tarapur Help & Bihar Sarkari Seva Hub + PWA Install UI */
+#tarapur-seva {
+  background: linear-gradient(180deg, #f0f6ff 0%, #ffffff 35%, #f8fafc 100%);
+  border-top: 1px solid #dbeafe;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 44px 16px;
+  scroll-margin-top: 76px;
+  color: #0f172a;
+}
+#tarapur-seva * {
+  box-sizing: border-box;
+}
+.tts-wrap {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.tts-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.tts-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #dcfce7;
+  color: #065f46;
+  border: 1px solid #86efac;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+.tts-head h2 {
+  font-size: clamp(22px, 3vw, 30px);
+  font-weight: 800;
+  color: #1e3a8a;
+  line-height: 1.25;
+  margin: 0 0 6px;
+}
+.tts-head p {
+  font-size: 14px;
+  color: #475569;
+  margin: 0;
+  max-width: 680px;
+}
+.tts-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.tts-search-wrap {
+  position: relative;
+  max-width: 460px;
+  width: 100%;
+}
+.tts-search-wrap svg {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #64748b;
+  pointer-events: none;
+}
+.tts-search {
+  width: 100%;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  padding: 0 14px 0 42px;
+  font-size: 14px;
+  color: #0f172a;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.tts-search:focus {
+  border-color: #1e3a8a;
+  box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.12);
+}
+.tts-tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  -webkit-overflow-scrolling: touch;
+}
+.tts-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.tts-tab:hover {
+  border-color: #1e3a8a;
+  color: #1e3a8a;
+}
+.tts-tab[aria-pressed="true"] {
+  background: #1e3a8a;
+  border-color: #1e3a8a;
+  color: #ffffff;
+}
+.tts-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  background: #e2e8f0;
+  color: #1e293b;
+}
+.tts-tab[aria-pressed="true"] .tts-count {
+  background: #10b981;
+  color: #ffffff;
+}
+.tts-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.tts-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+.tts-card:hover {
+  transform: translateY(-2px);
+  border-color: #93c5fd;
+  box-shadow: 0 8px 20px rgba(30, 58, 138, 0.08);
+}
+.tts-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tts-cat-tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #1e40af;
+}
+.tts-cat-tag[data-cat="land"] { background: #ecfdf5; color: #047857; }
+.tts-cat-tag[data-cat="id"] { background: #eff6ff; color: #1d4ed8; }
+.tts-cat-tag[data-cat="utility"] { background: #fff7ed; color: #c2410c; }
+.tts-cat-tag[data-cat="edu"] { background: #f5f3ff; color: #6d28d9; }
+.tts-icon {
+  font-size: 20px;
+  line-height: 1;
+}
+.tts-card h3 {
+  font-size: 15px;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0;
+  line-height: 1.35;
+}
+.tts-card p {
+  font-size: 13px;
+  color: #475569;
+  margin: 0;
+  line-height: 1.45;
+  flex: 1;
+}
+.tts-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 4px;
+}
+.tts-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 38px;
+  padding: 0 10px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: opacity 0.15s, background 0.15s;
+}
+.tts-btn-portal {
+  background: #1e3a8a;
+  color: #ffffff;
+}
+.tts-btn-portal:hover { background: #172554; }
+.tts-btn-wa {
+  background: #10b981;
+  color: #ffffff;
+}
+.tts-btn-wa:hover { background: #059669; }
+.tts-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 28px 16px;
+  background: #ffffff;
+  border: 1px dashed #cbd5e1;
+  border-radius: 14px;
+  color: #475569;
+  font-size: 14px;
+}
+.tts-helpline-box {
+  margin-top: 24px;
+  background: #1e3a8a;
+  color: #ffffff;
+  border-radius: 18px;
+  padding: 18px 20px;
+}
+.tts-helpline-title {
+  font-size: 14px;
+  font-weight: 800;
+  margin: 0 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #fde68a;
+}
+.tts-helplines {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  gap: 8px;
+}
+.tts-dial {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 8px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+.tts-dial:hover {
+  background: rgba(16, 185, 129, 0.35);
+}
+.tts-dial strong {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: #6ee7b7;
+}
+.tts-dial span {
+  font-size: 11px;
+  font-weight: 600;
+  color: #e2e8f0;
+  margin-top: 3px;
+  text-align: center;
+}
+
+/* PWA Install Banner */
+#tt-install-banner {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 76px;
+  max-width: 420px;
+  z-index: 60;
+  background: #0f172a;
+  color: #ffffff;
+  border: 1px solid rgba(16, 185, 129, 0.5);
+  border-radius: 16px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.35);
+  animation: ttSlideUp 0.25s ease;
+}
+@keyframes ttSlideUp {
+  from { transform: translateY(16px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+#tt-install-banner img {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+.tt-install-text {
+  flex: 1;
+  min-width: 0;
+}
+.tt-install-text strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+  color: #ffffff;
+}
+.tt-install-text span {
+  display: block;
+  font-size: 11px;
+  color: #cbd5e1;
+  line-height: 1.3;
+}
+.tt-install-btn {
+  background: #10b981;
+  color: #ffffff;
+  border: 0;
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tt-install-btn:hover { background: #059669; }
+.tt-install-close {
+  background: transparent;
+  color: #94a3b8;
+  border: 0;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 4px;
+}
+
+@media (max-width: 960px) {
+  .tts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  #tarapur-seva { padding: 32px 12px; }
+  .tts-grid { grid-template-columns: 1fr; gap: 12px; }
+  .tts-helplines { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tts-actions { grid-template-columns: 1fr 1fr; }
+}
+@media (min-width: 768px) {
+  #tt-install-banner {
+    bottom: 20px;
+    left: 20px;
+    right: auto;
+  }
+}

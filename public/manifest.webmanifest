@@ -1,0 +1,59 @@
+{
+  "name": "TARAPUR TRENDZ — Finance, Bank & Digital Seva Hub",
+  "short_name": "Tarapur Trendz",
+  "description": "Tarapur, Munger ka apna Finance, Bank Account, Credit Card, Loan, Insurance, Bihar RTPS/Bhumi/CSC Seva Kendra, Fashion Store & Custom Printing Hub.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#1E3A8A",
+  "background_color": "#F8FAFC",
+  "lang": "hi-IN",
+  "categories": ["finance", "shopping", "utilities", "business"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Finance, Bank & CSC",
+      "short_name": "Finance",
+      "url": "/#finance",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Tarapur Sarkari Seva",
+      "short_name": "Seva Hub",
+      "url": "/#tarapur-seva",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Fashion Store",
+      "short_name": "Shop",
+      "url": "/#shop",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Custom Print Studio",
+      "short_name": "Print",
+      "url": "/#custom-print",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

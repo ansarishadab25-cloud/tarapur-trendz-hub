@@ -17,11 +17,14 @@ import {
   ShieldAlert,
   Trash2,
   Truck,
+  Users,
 } from 'lucide-react';
 import { auth, googleProvider } from '../lib/firebase';
 import { buildWhatsAppUrl } from '../data/catalog';
 import { NativeDialog } from '../components/NativeDialog';
 import { BrandBadge } from '../components/BrandLogo';
+import { AssistanceAdminPanel } from '../components/AssistanceAdminPanel';
+import type { AssistanceBootstrap } from '../data/assistanceCatalog';
 import type {
   CustomOrderRecord,
   CustomOrderStatus,
@@ -38,6 +41,7 @@ import type {
 
 interface AdminPageProps {
   settings: SiteSettings;
+  assistanceData?: AssistanceBootstrap | null;
   onBackHome: () => void;
 }
 
@@ -62,14 +66,14 @@ const EMPTY_PROD: Omit<ProductAdmin, 'id' | 'netProfit'> = {
   shippingCost: 65,
 };
 
-export function AdminPage({ settings, onBackHome }: AdminPageProps) {
+export function AdminPage({ settings, assistanceData, onBackHome }: AdminPageProps) {
   const [authLoading, setAuthLoading] = useState(true);
   const [user, setUser] = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [authError, setAuthError] = useState('');
   const [showOpenBrowserHint, setShowOpenBrowserHint] = useState(false);
 
-  const [tab, setTab] = useState<'products' | 'custom' | 'orders' | 'finance'>('orders');
+  const [tab, setTab] = useState<'products' | 'custom' | 'orders' | 'finance' | 'assistance'>('assistance');
   const [products, setProducts] = useState<ProductAdmin[]>([]);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [customOrders, setCustomOrders] = useState<CustomOrderRecord[]>([]);
@@ -105,16 +109,23 @@ export function AdminPage({ settings, onBackHome }: AdminPageProps) {
   }, []);
 
   const authedFetch = async (url: string, options: RequestInit = {}) => {
-    const token = await auth.currentUser?.getIdToken();
-    if (!token) throw new Error('Not signed in');
-    const res = await fetch(url, {
-      ...options,
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-        ...(options.headers || {}),
-      },
-    });
+    const userNow = auth.currentUser;
+    if (!userNow) throw new Error('Not signed in');
+    const doReq = async (forceRefresh: boolean) => {
+      const token = await userNow.getIdToken(forceRefresh);
+      return fetch(url, {
+        ...options,
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+          ...(options.headers || {}),
+        },
+      });
+    };
+    let res = await doReq(false);
+    if (res.status === 401) {
+      res = await doReq(true);
+    }
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Request failed');
     return data;
@@ -391,6 +402,7 @@ export function AdminPage({ settings, onBackHome }: AdminPageProps) {
             <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
               <div role="tablist" className="flex overflow-x-auto border-b border-slate-200 bg-trust-50/60 px-3">
                 {[
+                  { id: 'assistance' as const, label: 'Jan Sahayata (Public Assistance)', icon: Users },
                   { id: 'orders' as const, label: `Orders & Anti-RTO (${orders.length})`, icon: Truck },
                   { id: 'products' as const, label: `Dropship Products (${products.length})`, icon: Package },
                   { id: 'custom' as const, label: `Custom Print Desk (${customOrders.length})`, icon: Palette },
@@ -707,6 +719,15 @@ export function AdminPage({ settings, onBackHome }: AdminPageProps) {
                     </div>
                   )}
                 </div>
+              </div>
+
+              {/* TAB 5: Jan Samasya Samadhan & Field Support Admin Suite */}
+              <div hidden={tab !== 'assistance'} className="p-4 sm:p-6">
+                {tab === 'assistance' && assistanceData ? (
+                  <AssistanceAdminPanel bootstrap={assistanceData} brandName={settings.brandName} />
+                ) : tab === 'assistance' ? (
+                  <p className="p-6 text-center text-sm text-slate-600">Loading Jan Sahayata configuration...</p>
+                ) : null}
               </div>
             </div>
           </div>

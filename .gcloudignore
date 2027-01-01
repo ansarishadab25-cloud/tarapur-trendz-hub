@@ -9,3 +9,14 @@ coverage/
 *.d.ts
 *.tsbuildinfo
 *.log
+dist.tt.backup/
+.agents/
+.gemini/
+.android/
+.cache/
+.config/
+.gradle/
+.local/
+.npm/
+ansarishadab25-cloud/
+upload/

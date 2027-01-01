@@ -39,11 +39,16 @@ export interface SiteSettings {
   updatedAt?: string;
 }
 
+export type BusinessModel = 'affiliate' | 'dropshipping' | 'reselling';
+
 export interface Product {
   id: string;
   title: string;
   titleHi: string;
   category: ProductCategory;
+  businessModel?: BusinessModel;
+  affiliateUrl?: string;
+  affiliatePlatform?: string;
   mrp: number;
   sellingPrice: number;
   sizes: string[];
@@ -63,7 +68,9 @@ export interface ProductAdmin extends Product {
   supplierCode: string;
   baseCost: number;
   shippingCost: number;
+  commissionPercent?: number;
   netProfit: number;
+  profitMarginPercent?: number;
 }
 
 export interface CustomProductTemplate {

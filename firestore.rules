@@ -11,7 +11,8 @@ rules_version = '2';
 // rate limiting, honeypot checks, HTTPS URL validation, server-side
 // pricing/discount/profit snapshots, anti-loss no-COD enforcement for
 // custom print orders, and public non-PII status tracking (/api/track)
-// are enforced exclusively server-side in server.js via Firebase Admin SDK.
+// are enforced exclusively server-side in server.js and assistanceRoutes.js
+// via Firebase Admin SDK.
 //
 // Collection: site_settings
 // Document ID: 'default' (singleton public storefront configuration)
@@ -60,7 +61,7 @@ rules_version = '2';
 // Collection: orders
 // Document ID: auto-generated ID (strictly admin-only)
 // Fields (contains customer PII, address & server-snapshotted profit):
-//   - orderCode: string (required, immutable, ^TT[0-9]{4,6}$)
+//   - orderCode: string (required, immutable, ^TTO-[A-Z0-9]{6}$ or legacy ^TT[0-9]{4,6}$)
 //   - productId: string (optional, max 100)
 //   - productTitle: string (required, max 160)
 //   - size: string (optional, max 24)
@@ -86,7 +87,7 @@ rules_version = '2';
 // Collection: custom_orders
 // Document ID: auto-generated ID (strictly admin-only)
 // Fields (contains customer PII & uploaded design data URL; COD disabled):
-//   - orderCode: string (required, immutable, ^TT[0-9]{4,6}$)
+//   - orderCode: string (required, immutable, ^TTC-[A-Z0-9]{6}$ or legacy ^TT[0-9]{4,6}$)
 //   - productType: string (required, max 100)
 //   - color: string (required, max 40)
 //   - size: string (optional, max 24)
@@ -110,7 +111,7 @@ rules_version = '2';
 // Fields (public finance, insurance & CSC referral catalog; no PII):
 //   - titleHi: string (required, max 120)
 //   - titleEn: string (required, max 120)
-//   - category: string (required, enum: savings | demat | personal_loan | business_loan | credit_card | insurance | csc)
+//   - category: string (required, enum: savings | demat | personal_loan | business_loan | credit_card | credit_line | investment | insurance | csc)
 //   - providerName: string (required, max 80)
 //   - url: string (required, max 500, empty string or https:// URL)
 //   - badgeHi: string (optional, max 60)
@@ -148,6 +149,210 @@ rules_version = '2';
 //   - displayName: string (optional, max 120)
 //   - role: string (required, enum: admin)
 //   - createdAt: string (required, immutable, ISO 8601 timestamp string, max 40)
+//
+// --- Jan Samasya Samadhan evam Field Sahayata Seva ---
+//
+// Collection: assistance_config
+// Document ID: 'default' (singleton public service configuration)
+// Fields (public service metadata & disclaimers; no customer PII):
+//   - heroTitleHi: string (required, max 140)
+//   - heroTitleEn: string (required, max 140)
+//   - taglineHi: string (optional, max 220)
+//   - taglineEn: string (optional, max 220)
+//   - disclaimerHi: string (required, max 500)
+//   - disclaimerEn: string (required, max 500)
+//   - upiId: string (optional, max 100, empty or valid VPA)
+//   - upiMerchantName: string (optional, max 100)
+//   - servicePhone: string (required, max 20)
+//   - serviceWhatsapp: string (required, 10-15 digits)
+//   - workingHoursHi: string (optional, max 140)
+//   - workingHoursEn: string (optional, max 140)
+//   - enableNewRequests: bool (required)
+//   - updatedAt: string (optional, ISO 8601 timestamp string, max 40)
+//
+// Collection: assistance_pricing
+// Document ID: plan slug ([a-zA-Z0-9_-]{1,60})
+// Fields (public editable private-service fee tiers; no PII):
+//   - id: string (required, max 60)
+//   - titleHi: string (required, max 120)
+//   - titleEn: string (required, max 120)
+//   - minFee: number (required, >= 0)
+//   - maxFee: number (required, >= 0)
+//   - unitHi: string (optional, max 60)
+//   - unitEn: string (optional, max 60)
+//   - isCustomQuote: bool (required)
+//   - govtFeeNoteHi: string (optional, max 200)
+//   - govtFeeNoteEn: string (optional, max 200)
+//   - isActive: bool (required)
+//   - sortOrder: number (required, 0..999)
+//   - updatedAt: string (optional, ISO 8601 timestamp string, max 40)
+//
+// Collection: assistance_services
+// Document ID: service slug ([a-zA-Z0-9_-]{1,60})
+// Fields (public Jan Sahayata catalog across 7 office categories; no PII):
+//   - id: string (required, max 60)
+//   - category: string (required, enum: anchal_co | block_bdo | subdivision_sdo | nagar_panchayat | property_field | business_support | home_personal)
+//   - titleHi: string (required, max 160)
+//   - titleEn: string (required, max 160)
+//   - pricingPlanId: string (optional, max 60)
+//   - privateFeeLabelHi: string (optional, max 80)
+//   - privateFeeLabelEn: string (optional, max 80)
+//   - govtFeeNoteHi: string (optional, max 200)
+//   - govtFeeNoteEn: string (optional, max 200)
+//   - docsHi: list<string> (optional, checklist hints)
+//   - docsEn: list<string> (optional, checklist hints)
+//   - isActive: bool (required)
+//   - sortOrder: number (required, 0..999)
+//   - updatedAt: string (optional, ISO 8601 timestamp string, max 40)
+//
+// Collection: assistance_counters
+// Document ID: '{PREFIX}_{YYYY}' (strictly Admin SDK transactional counters)
+// Fields (TPS-YYYY-XXXX, INV-YYYY-XXXX, REF-YYYY-XXXX sequence state):
+//   - seq: number (required, >= 1)
+//   - updatedAt: string (required, ISO 8601 timestamp string, max 40)
+//
+// Collection: assistance_requests
+// Document ID: auto-generated ID (strictly private; RBAC via Express Admin SDK)
+// Fields (contains customer PII, consent, timeline, quotation & assignment):
+//   - requestId: string (required, immutable, ^TPS-[0-9]{4}-[0-9]{4,6}$)
+//   - ownerUid: string | null (optional)
+//   - ownerEmail: string (optional, max 120)
+//   - fullName: string (required, max 100)
+//   - mobile: string (required, 10 digits)
+//   - whatsapp: string (optional, 10 digits)
+//   - village/wardNumber/panchayat/block: string (optional location fields)
+//   - officeCategory/serviceId/serviceTitleHi/serviceTitleEn: string (service metadata)
+//   - description/applicationNumber/pendingSince: string (case details)
+//   - homeVisitNeeded: bool (optional)
+//   - preferredTime: string (optional)
+//   - consentAccepted: bool (required)
+//   - consentTimestamp: string (required, immutable, ISO 8601 timestamp string)
+//   - status: string (required, 12-stage workflow enum)
+//   - officialStatusNote/nextFollowUpDate/visitScheduledAt: string (optional)
+//   - assignedAgentId/assignedAgentName/assignedAgentPhone: string | null (optional)
+//   - quotedPrivateFee/quotedGovtFee/paidAmount/refundedAmount: number (>= 0)
+//   - quotationNote/quotationStatus: string (none | pending | approved | rejected)
+//   - documentsMeta/internalNotes/timeline: list<map> (server-managed arrays)
+//   - createdAt/updatedAt: string (ISO 8601 timestamp strings)
+//
+// Collection: assistance_documents
+// Document ID: auto-generated ID (zero direct client access; RBAC API download only)
+// Fields (private magic-byte-verified PDF/JPG/PNG base64 payloads; Cache-Control: private, no-store):
+//   - requestDocId: string (required)
+//   - requestId: string (required)
+//   - ownerUid: string | null (optional)
+//   - ownerPhone: string (required)
+//   - assignedAgentId: string | null (optional)
+//   - fileName/mimeType/sha256: string (required)
+//   - sizeBytes: number (required, 1..614400)
+//   - dataBase64: string (required, private payload — NEVER expose directly)
+//   - kind/uploadedByRole: string (required)
+//   - consentConfirmed: bool (required)
+//   - createdAt: string (required, immutable, ISO 8601 timestamp string)
+//
+// Collection: assistance_staff
+// Document ID: auto-generated ID (strictly admin-only)
+// Fields (field agent roster containing PII for server-side RBAC):
+//   - name: string (required, max 100)
+//   - phone: string (optional, 10 digits)
+//   - email: string (optional, max 120)
+//   - area: string (optional, max 100)
+//   - role: string (required, enum: agent)
+//   - isActive: bool (required)
+//   - createdAt: string (required, immutable, ISO 8601 timestamp string)
+//
+// Collection: assistance_visit_reports
+// Document ID: auto-generated ID (strictly admin-only)
+// Fields (field agent visit logs & document collection confirmations):
+//   - requestDocId/requestId/agentId/agentName: string (required)
+//   - summary: string (required)
+//   - docsCollected: list/bool/string (optional)
+//   - nextFollowUpDate: string (optional)
+//   - travelExpense: number (>= 0)
+//   - photosMeta: list<map> (references to assistance_documents IDs)
+//   - createdAt: string (required, immutable, ISO 8601 timestamp string)
+//
+// Collection: assistance_payments
+// Document ID: auto-generated ID (strictly admin-only)
+// Fields (verified Razorpay/UPI/cash payments & refunds with invoice numbers):
+//   - invoiceNo: string (required, immutable, ^(INV|REF)-[0-9]{4}-[0-9]{4,6}$)
+//   - requestDocId/requestId/customerName: string (required)
+//   - amount: number (required, > 0)
+//   - method: string (required)
+//   - kind: string (required, enum: payment | refund)
+//   - reference: string (optional, max 80)
+//   - verified: bool (required)
+//   - recordedBy: string (required)
+//   - note: string (optional, max 300)
+//   - createdAt: string (required, immutable, ISO 8601 timestamp string)
+//
+// Collection: assistance_expenses
+// Document ID: auto-generated ID (strictly admin-only)
+// Fields (office & field travel expenses for profit reporting):
+//   - category: string (required, max 50)
+//   - description: string (required, max 200)
+//   - amount: number (required, > 0)
+//   - requestId: string (optional, max 30)
+//   - recordedBy: string (required)
+//   - expenseDate: string (required, YYYY-MM-DD, max 15)
+//   - createdAt: string (required, immutable, ISO 8601 timestamp string)
+//
+// Collection: assistance_reviews
+// Document ID: auto-generated ID (strictly admin-only; public approved reviews served without requestId via Express)
+// Fields (moderated customer feedback; queued as isApproved=false):
+//   - requestId: string (optional, max 30)
+//   - verifiedCase: bool (required)
+//   - customerDisplayName: string (required, max 80)
+//   - area: string (optional, max 60)
+//   - rating: number (required, 1..5)
+//   - comment: string (required, max 500)
+//   - isApproved: bool (required)
+//   - createdAt: string (required, immutable, ISO 8601 timestamp string)
+//
+// Collection: assistance_deletion_requests
+// Document ID: auto-generated ID (strictly admin-only; contains customer mobile)
+// Fields (customer privacy & data deletion queue):
+//   - requestId: string (optional, max 30)
+//   - mobile: string (required, 10 digits)
+//   - reason: string (optional, max 400)
+//   - status: string (required, enum: pending | completed | rejected)
+//   - createdAt: string (required, immutable, ISO 8601 timestamp string)
+//   - resolvedAt: string (optional, ISO 8601 timestamp string)
+//
+// Collection: assistance_notifications
+// Document ID: auto-generated ID (strictly admin-only)
+// Fields (audit log of WhatsApp Business / SMS dispatch status; masked recipient):
+//   - requestId: string (optional, max 30)
+//   - eventType: string (required)
+//   - recipientMasked: string (required)
+//   - messagePreview: string (optional, max 240, sensitive IDs masked)
+//   - channel: string (required)
+//   - status: string (required)
+//   - detail: string (optional)
+//   - createdAt: string (required, immutable, ISO 8601 timestamp string)
+//
+// Collection: assistance_razorpay_orders
+// Document ID: Razorpay order ID (strictly Admin SDK only; server-stored payment integrity record)
+// Fields (prevents client-side amount tampering during Razorpay verification):
+//   - orderId: string (required, immutable)
+//   - requestDocId: string (required, immutable)
+//   - requestId: string (required, immutable)
+//   - ownerUid: string (required, immutable)
+//   - amountPaise: number (required, > 0, server-computed)
+//   - currency: string (required, e.g. 'INR')
+//   - status: string (required, enum: created | paid)
+//   - paymentId: string (optional, set on verify)
+//   - paidAt: string (optional, ISO 8601 timestamp string)
+//   - createdAt: string (required, immutable, ISO 8601 timestamp string)
+//
+// Collection: assistance_razorpay_payments
+// Document ID: Razorpay payment ID (strictly Admin SDK only; idempotency ledger)
+// Fields (prevents replay / double-recording of verified Razorpay payments):
+//   - orderId: string (required, immutable)
+//   - requestDocId: string (required, immutable)
+//   - amount: number (required, > 0)
+//   - invoiceNo: string (required, immutable, ^INV-[0-9]{4}-[0-9]{4,6}$)
+//   - createdAt: string (required, immutable, ISO 8601 timestamp string)
 //
 // ===============================================================
 // Access Matrix
@@ -208,6 +413,65 @@ rules_version = '2';
 //   - create: denied (Admin SDK only via server.js requireAdmin)
 //   - update: denied (Admin SDK only)
 //   - delete: denied (Admin SDK only)
+//
+// assistance_config/{docId}:
+//   - get:    public ONLY when docId == 'default' (service config & disclaimer)
+//   - list:   denied
+//   - create/update/delete: denied (Admin SDK only via assistanceRoutes.js)
+//
+// assistance_pricing/{planId}:
+//   - get:    verified Google admin (isAdmin()) OR existing doc with isActive == true
+//   - list:   docs with isActive == true OR isAdmin()
+//   - create/update/delete: denied (Admin SDK only via assistanceRoutes.js)
+//
+// assistance_services/{serviceId}:
+//   - get:    verified Google admin (isAdmin()) OR existing doc with isActive == true
+//   - list:   docs with isActive == true OR isAdmin()
+//   - create/update/delete: denied (Admin SDK only via assistanceRoutes.js)
+//
+// assistance_reviews/{reviewId}:
+//   - get, list: verified Google admin only (isAdmin()); public approved reviews served without requestId via Express /api/assistance/public/bootstrap
+//   - create/update/delete: denied (Admin SDK only via assistanceRoutes.js)
+//
+// assistance_counters/{counterId}:
+//   - read, write: denied (Admin SDK transactions only)
+//
+// assistance_documents/{docId}:
+//   - read, write: denied (served strictly via RBAC /api/assistance/documents/:docId)
+//
+// assistance_requests/{requestDocId}:
+//   - get, list: verified Google admin only (isAdmin())
+//   - create/update/delete: denied (Admin SDK only via assistanceRoutes.js)
+//
+// assistance_staff/{staffId}:
+//   - get, list: verified Google admin only (isAdmin())
+//   - create/update/delete: denied (Admin SDK only via assistanceRoutes.js)
+//
+// assistance_visit_reports/{reportId}:
+//   - get, list: verified Google admin only (isAdmin())
+//   - create/update/delete: denied (Admin SDK only via assistanceRoutes.js)
+//
+// assistance_payments/{paymentId}:
+//   - get, list: verified Google admin only (isAdmin())
+//   - create/update/delete: denied (Admin SDK only via assistanceRoutes.js)
+//
+// assistance_expenses/{expenseId}:
+//   - get, list: verified Google admin only (isAdmin())
+//   - create/update/delete: denied (Admin SDK only via assistanceRoutes.js)
+//
+// assistance_deletion_requests/{reqId}:
+//   - get, list: verified Google admin only (isAdmin())
+//   - create/update/delete: denied (Admin SDK only via assistanceRoutes.js)
+//
+// assistance_notifications/{notifId}:
+//   - get, list: verified Google admin only (isAdmin())
+//   - create/update/delete: denied (Admin SDK only via assistanceRoutes.js)
+//
+// assistance_razorpay_orders/{orderId}:
+//   - read, write: denied (Admin SDK only; server-side Razorpay order integrity)
+//
+// assistance_razorpay_payments/{paymentId}:
+//   - read, write: denied (Admin SDK only; server-side Razorpay replay idempotency)
 //
 // All other collections and subcollections:
 //   - read, write: denied
@@ -300,6 +564,102 @@ service cloud.firestore {
     match /admins/{uid} {
       allow get: if isOwner(uid) && isAdmin();
       allow list, create, update, delete: if false;
+    }
+
+    // ===============================================================
+    // Jan Samasya Samadhan: Public Config & Catalog (Admin SDK Writes Only)
+    // ===============================================================
+
+    // Singleton public service configuration & disclaimers ('default' doc only; list denied)
+    match /assistance_config/{docId} {
+      allow get: if docId == 'default';
+      allow list, create, update, delete: if false;
+    }
+
+    // Editable private service pricing tiers & custom packages (active docs publicly readable)
+    match /assistance_pricing/{planId} {
+      allow get: if isAdmin() || (resource != null && resource.data.get('isActive', false) == true);
+      allow list: if isAdmin() || resource.data.isActive == true;
+      allow create, update, delete: if false;
+    }
+
+    // Public Jan Sahayata service catalog across 7 office categories (active docs publicly readable)
+    match /assistance_services/{serviceId} {
+      allow get: if isAdmin() || (resource != null && resource.data.get('isActive', false) == true);
+      allow list: if isAdmin() || resource.data.isActive == true;
+      allow create, update, delete: if false;
+    }
+
+    // Moderated customer reviews (admin-only direct reads; public approved reviews served without requestId via Express)
+    match /assistance_reviews/{reviewId} {
+      allow get, list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // ===============================================================
+    // Jan Samasya Samadhan: Admin-SDK-Only & Private Collections
+    // ===============================================================
+
+    // Transactional ID counters (TPS-YYYY-XXXX, INV-YYYY-XXXX, REF-YYYY-XXXX); Admin SDK only
+    match /assistance_counters/{counterId} {
+      allow read, write: if false;
+    }
+
+    // Private base64 document uploads (served strictly via RBAC /api/assistance/documents/:docId)
+    match /assistance_documents/{docId} {
+      allow read, write: if false;
+    }
+
+    // Private customer assistance requests (PII, consent, timeline, quotation, assignment)
+    match /assistance_requests/{requestDocId} {
+      allow get, list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // Private field agent & staff roster
+    match /assistance_staff/{staffId} {
+      allow get, list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // Private field agent visit reports & document collection confirmations
+    match /assistance_visit_reports/{reportId} {
+      allow get, list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // Private verified payments, UPI/cash ledger & refund entries
+    match /assistance_payments/{paymentId} {
+      allow get, list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // Private office & field agent travel expenses
+    match /assistance_expenses/{expenseId} {
+      allow get, list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // Private customer data deletion request queue (contains mobile numbers)
+    match /assistance_deletion_requests/{reqId} {
+      allow get, list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // Private WhatsApp Business / SMS notification dispatch audit log
+    match /assistance_notifications/{notifId} {
+      allow get, list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // Server-only Razorpay order integrity records (never trust client amounts); Admin SDK only
+    match /assistance_razorpay_orders/{orderId} {
+      allow read, write: if false;
+    }
+
+    // Server-only Razorpay payment idempotency ledger (prevents replay/double-recording); Admin SDK only
+    match /assistance_razorpay_payments/{paymentId} {
+      allow read, write: if false;
     }
 
     // Default deny for all other paths and subcollections
